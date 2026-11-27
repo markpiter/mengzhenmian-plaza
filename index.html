@@ -37,15 +37,15 @@
 <header>
   <h1>🌸 梦枕眠 · 模板化角色卡创建与 LLMwc4n 预设广场</h1>
   <div class="tabs">
-    <button class="tab active" onclick="showTab('create',this)">🎛️ 模板创建 & 导入预设</button>
-    <button class="tab" onclick="showTab('plaza',this)">🌸 角色预设广场</button>
+    <button class="tab active" onclick="requireAdmin(()=>showTab('create',this))">🔐 后台创作 & 管理</button>
+    <button class="tab" onclick="showTab('plaza',this)">🌸 角色预设广场</button><button class="tab" id="lockBtn" onclick="toggleAdminLock()">🔒 后台已锁定</button>
     <button class="tab" onclick="showTab('lexicon',this)">🏷️ 分类词库</button>
   </div>
 </header>
 <main>
   <section id="sec-create">
     <div class="panel" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
-      <button class="btn" onclick="openRepoModal()">📥 直接导入 LMaxRouterCN/LLMwc4n 预设</button>
+      <button class="btn" onclick="savePresetToPlaza()">💾 保存预设到广场</button>
       <label class="btn2" style="margin:0;cursor:pointer;">📂 上传本地 .md/.json<input type="file" accept=".md,.txt,.json" style="display:none" onchange="importLocalFile(this)"/></label>
       <button class="btn2" onclick="exportCardJson()">💾 导出梦枕眠角色卡 (.json)</button>
       <button class="btn2" onclick="exportPresetMd()">📄 导出标准预设 (.md)</button>
@@ -217,19 +217,25 @@ async function initPlaza(){
     d.innerHTML=`<b>${cat}：</b>`+tags.map(t=>`<span class="chip" onclick="navigator.clipboard.writeText('${t}')">${t}</span>`).join('');
     lb.appendChild(d);
   });
-  const res = await fetch('./plaza/catalog.json'); const data = await res.json();
+  const res = await fetch('./plaza/catalog.json'); plazaData = await res.json();
+  const data = plazaData;
   const bar = document.getElementById('cat-bar');
   let cur='全部';
-  const draw=()=>{
-    const g=document.getElementById('card-grid'); g.innerHTML='';
-    data.cards.filter(c=>cur==='全部'||c.category===cur).forEach(c=>{
+  window.drawPlazaCards=()=>{
+    const g=document.getElementById('card-grid'); if(!g)return; g.innerHTML='';
+    const edits = getLocalEdits();
+    const merged = [...data.cards.filter(c=>!(edits[c.id]&&edits[c.id].__deleted))];
+    Object.entries(edits).forEach(([k,v])=>{ if(!v.__deleted && !merged.some(x=>x.id===k)) merged.unshift(v); });
+    merged.filter(c=>cur==='全部'||c.category===cur).forEach(c=>{
       const d=document.createElement('div'); d.className='card';
+      const adminBtns = isAdminUnlocked() ? `<button class="btn2" onclick="editPlazaCard('${c.id}')">✏️ 编辑</button><button class="btn2" onclick="deletePlazaCard('${c.id}')">🗑️ 删除</button>` : '';
       d.innerHTML=`<div style="display:flex;gap:10px;align-items:center;"><img src="${c.avatar_url}" style="width:52px;height:52px;border-radius:12px;"/><div><b>${c.name}</b><br/><span class="chip">${c.category}</span></div></div>
         <div style="font-size:12.5px;color:var(--sub)">${c.summary}</div>
-        <div style="display:flex;gap:8px;"><a class="btn" style="flex:1;text-align:center;text-decoration:none" href="${c.card_url}" download="${c.id}.json">下载 JSON</a></div>`;
+        <div style="display:flex;gap:6px;flex-wrap:wrap;"><a class="btn" style="flex:1;text-align:center;text-decoration:none" href="${c.card_url||'#'}" download="${c.id}.json">下载 JSON</a>${adminBtns}</div>`;
       g.appendChild(d);
     });
   };
+  const draw = window.drawPlazaCards; updateLockBtn();
   data.categories.forEach(cat=>{
     const b=document.createElement('span'); b.className='chip'+(cat===cur?' active':''); b.textContent=cat;
     b.onclick=()=>{cur=cat; bar.querySelectorAll('.chip').forEach(x=>x.classList.remove('active')); b.classList.add('active'); draw();};
@@ -241,5 +247,89 @@ async function initPlaza(){
 renderPreview();
 initPlaza();
 </script>
+
+<script>
+const ADMIN_PASS = 'Mp962464.';
+let editingCardId = null;
+function isAdminUnlocked(){ return sessionStorage.getItem('mzm_admin_ok') === '1'; }
+function updateLockBtn(){
+  const b = document.getElementById('lockBtn');
+  if(b) b.textContent = isAdminUnlocked() ? '🔓 后台已解锁(退出)' : '🔒 解锁管理后台';
+}
+function requireAdmin(cb){
+  if(isAdminUnlocked()){ cb(); return; }
+  const pwd = prompt('请输入后台访问密码：');
+  if(pwd === ADMIN_PASS){
+    sessionStorage.setItem('mzm_admin_ok','1');
+    updateLockBtn();
+    drawPlazaCards();
+    cb();
+  } else if(pwd !== null){
+    alert('密码错误！');
+  }
+}
+function toggleAdminLock(){
+  if(isAdminUnlocked()){
+    sessionStorage.removeItem('mzm_admin_ok');
+    updateLockBtn();
+    drawPlazaCards();
+  } else {
+    requireAdmin(()=>{});
+  }
+}
+let plazaData = {categories:['全部'], cards:[]};
+function getLocalEdits(){ try{ return JSON.parse(localStorage.getItem('mzm_plaza_custom')||'{}'); }catch(_){ return {}; } }
+function setLocalEdits(m){ localStorage.setItem('mzm_plaza_custom', JSON.stringify(m)); }
+
+function savePresetToPlaza(){
+  requireAdmin(()=>{
+    const id = editingCardId || ('custom_'+Date.now());
+    const name = v('charName') || '未命名角色';
+    const obj = {
+      id, name, category: '自定义预设',
+      summary: `${v('charGender')} · ${v('charAge')}岁 · ${v('clothing')}`,
+      avatar_url: 'https://markpiter.github.io/mengzhenmian-plaza/plaza/avatars/preset_01.png',
+      description: `${v('charAge')}岁，${v('hw')}，${v('hair')}。衣着：${v('clothing')}`,
+      personality: v('personality'), scenario: v('backstory')+'\n'+v('currentAction'),
+      first_mes: v('currentAction'), system_prompt: buildPromptText(), tags: ['7模块']
+    };
+    const edits = getLocalEdits();
+    edits[id] = obj;
+    setLocalEdits(edits);
+    editingCardId = null;
+    alert('已保存预设「'+name+'」到广场！');
+    drawPlazaCards();
+  });
+}
+
+function editPlazaCard(id){
+  requireAdmin(async ()=>{
+    const edits = getLocalEdits();
+    let cj = edits[id];
+    if(!cj){
+      const item = plazaData.cards.find(x=>x.id===id);
+      if(item && item.card_url){ cj = await (await fetch(item.card_url)).json(); }
+    }
+    if(!cj) return;
+    editingCardId = id;
+    s('charName', cj.name);
+    s('personality', cj.personality);
+    s('currentAction', cj.scenario || cj.first_mes);
+    renderPreview();
+    showTab('create', document.querySelector('.tab'));
+  });
+}
+
+function deletePlazaCard(id){
+  requireAdmin(()=>{
+    if(!confirm('确定删除该预设？')) return;
+    const edits = getLocalEdits();
+    edits[id] = {__deleted: true};
+    setLocalEdits(edits);
+    drawPlazaCards();
+  });
+}
+</script>
+
 </body>
 </html>
