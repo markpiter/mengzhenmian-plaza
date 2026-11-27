@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>梦枕眠 · 角色卡创作与共享广场</title>
+<style>
+  :root { --bg:#FFF9FA; --card:#FFFFFF; --pri:#F28BA8; --soft:#FDE8EE; --txt:#3B2E33; --sub:#7A6870; }
+  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--txt); }
+  header { background:var(--card); border-bottom:1px solid #F3DCE3; padding:16px 24px; display:flex; align-items:center; justify-content:space-between; position:sticky; top:0; z-index:10; }
+  header h1 { margin:0; font-size:20px; color:#C95B7B; }
+  .tabs { display:flex; gap:8px; }
+  .tab { border:none; background:var(--soft); color:var(--txt); padding:8px 16px; border-radius:20px; cursor:pointer; font-weight:600; }
+  .tab.active { background:var(--pri); color:#fff; }
+  main { max-width:1080px; margin:20px auto; padding:0 16px 60px; }
+  .cats { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px; }
+  .chip { padding:6px 14px; border-radius:16px; background:#fff; border:1px solid #F3DCE3; cursor:pointer; font-size:13px; }
+  .chip.active { background:var(--pri); color:#fff; border-color:var(--pri); }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:16px; }
+  .card { background:var(--card); border:1px solid #F3DCE3; border-radius:16px; padding:16px; display:flex; flex-direction:column; gap:10px; }
+  .card-top { display:flex; gap:12px; align-items:center; }
+  .avatar { width:56px; height:56px; border-radius:14px; object-fit:cover; }
+  .badge { display:inline-block; font-size:11px; padding:2px 8px; border-radius:10px; background:var(--soft); color:#C95B7B; }
+  .btn { background:var(--pri); color:#fff; border:none; padding:8px 14px; border-radius:12px; cursor:pointer; font-weight:600; }
+  .form-box { background:#fff; border:1px solid #F3DCE3; border-radius:16px; padding:20px; display:flex; flex-direction:column; gap:12px; }
+  input, textarea, select { width:100%; box-sizing:border-box; padding:10px; border:1px solid #E8CFD7; border-radius:10px; font-family:inherit; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🌸 梦枕眠 · 角色卡创作与共享广场</h1>
+  <div class="tabs">
+    <button class="tab active" onclick="showTab('plaza',this)">角色广场</button>
+    <button class="tab" onclick="showTab('create',this)">创作与共享</button>
+    <button class="tab" onclick="showTab('scenes',this)">场景预设库</button>
+  </div>
+</header>
+<main>
+  <section id="sec-plaza">
+    <div class="cats" id="cat-bar"></div>
+    <div class="grid" id="card-grid"></div>
+  </section>
+  <section id="sec-create" style="display:none">
+    <div class="form-box">
+      <h3>✨ 创作新角色卡（导出标准 JSON 或投稿至广场）</h3>
+      <input id="f-name" placeholder="角色名称（如：苏念晚）" />
+      <select id="f-cat"><option>现代都市</option><option>古风权谋</option><option>奇幻异世</option><option>赛博科幻</option><option>治愈日常</option><option>星际科幻</option></select>
+      <input id="f-sum" placeholder="一句话列表简介" />
+      <textarea id="f-desc" rows="3" placeholder="外貌、年龄、身份背景"></textarea>
+      <textarea id="f-pers" rows="3" placeholder="表里性格反差与雷区"></textarea>
+      <textarea id="f-scen" rows="2" placeholder="初始日常/户外场景"></textarea>
+      <textarea id="f-fmes" rows="2" placeholder="开场白"></textarea>
+      <div style="display:flex;gap:10px;">
+        <button class="btn" onclick="exportCard()">导出角色卡 JSON</button>
+        <button class="btn" style="background:#C95B7B" onclick="shareIssue()">投稿共享到 GitHub 广场</button>
+      </div>
+    </div>
+  </section>
+  <section id="sec-scenes" style="display:none"><div id="scene-list" class="grid"></div></section>
+</main>
+<script>
+let allCards=[], curCat='全部';
+async function init(){
+  const res = await fetch('./plaza/catalog.json'); const data = await res.json();
+  allCards = data.cards;
+  const bar = document.getElementById('cat-bar');
+  data.categories.forEach(c=>{
+    const b = document.createElement('button'); b.className='chip'+(c===curCat?' active':''); b.textContent=c;
+    b.onclick=()=>{curCat=c; document.querySelectorAll('.chip').forEach(x=>x.classList.remove('active')); b.classList.add('active'); renderCards();};
+    bar.appendChild(b);
+  });
+  renderCards();
+  const sres = await fetch('./plaza/scenes.json'); const sdata = await sres.json();
+  const sl = document.getElementById('scene-list');
+  Object.entries(sdata).forEach(([k,arr])=>{
+    arr.forEach(it=>{
+      const d = document.createElement('div'); d.className='card';
+      d.innerHTML = `<div><span class="badge">${k}</span></div><b>${it.title}</b><div style="font-size:13px;color:var(--sub)">${it.content}</div>`;
+      sl.appendChild(d);
+    });
+  });
+}
+function renderCards(){
+  const g = document.getElementById('card-grid'); g.innerHTML='';
+  allCards.filter(c=>curCat==='全部'||c.category===curCat).forEach(c=>{
+    const d = document.createElement('div'); d.className='card';
+    d.innerHTML = `<div class="card-top"><img class="avatar" src="${c.avatar_url}"/><div><b>${c.name}</b><br/><span class="badge">${c.category}</span></div></div>
+      <div style="font-size:13px;color:var(--sub)">${c.summary}</div>
+      <a class="btn" style="text-align:center;text-decoration:none" href="${c.card_url}" download="${c.id}.json">下载角色卡 JSON</a>`;
+    g.appendChild(d);
+  });
+}
+function showTab(id,btn){
+  document.querySelectorAll('main section').forEach(s=>s.style.display='none');
+  document.getElementById('sec-'+id).style.display='block';
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active')); btn.classList.add('active');
+}
+function exportCard(){
+  const obj = {id:'custom_'+Date.now(),name:val('f-name'),category:val('f-cat'),summary:val('f-sum'),description:val('f-desc'),personality:val('f-pers'),scenario:val('f-scen'),first_mes:val('f-fmes'),tags:[]};
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(obj,null,2)],{type:'application/json'}));
+  a.download = (obj.name||'character')+'.json'; a.click();
+}
+function shareIssue(){
+  const title = encodeURIComponent('[角色投稿] '+(val('f-name')||'新角色'));
+  window.open('https://github.com/markpiter/mengzhenmian-plaza/issues/new?title='+title,'_blank');
+}
+function val(id){return document.getElementById(id).value.trim();}
+init();
+</script>
+</body>
+</html>

@@ -1,0 +1,137 @@
+{
+  "version": 1,
+  "categories": [
+    "全部",
+    "现代都市",
+    "古风权谋",
+    "奇幻异世",
+    "赛博科幻",
+    "治愈日常",
+    "星际科幻"
+  ],
+  "cards": [
+    {
+      "id": "test_char_sunianwan",
+      "name": "苏念晚",
+      "category": "现代都市",
+      "summary": "傲娇毒舌却极度护短的青梅竹马兼合租室友",
+      "tags": [
+        "傲娇嘴硬",
+        "青梅竹马",
+        "合租室友"
+      ],
+      "avatar_url": "https://markpiter.github.io/mengzhenmian-plaza/plaza/avatars/test_char_sunianwan.png",
+      "card_url": "https://markpiter.github.io/mengzhenmian-plaza/plaza/cards/test_char_sunianwan.json"
+    },
+    {
+      "id": "test_char_shenyan",
+      "name": "沈砚舟",
+      "category": "现代都市",
+      "summary": "理性克制却占有欲极强的生物医药首席研究员",
+      "tags": [
+        "清冷禁欲",
+        "温柔腹黑",
+        "上下级"
+      ],
+      "avatar_url": "https://markpiter.github.io/mengzhenmian-plaza/plaza/avatars/test_char_shenyan.png",
+      "card_url": "https://markpiter.github.io/mengzhenmian-plaza/plaza/cards/test_char_shenyan.json"
+    },
+    {
+      "id": "test_char_yujie",
+      "name": "顾清欢",
+      "category": "现代都市",
+      "summary": "外冷内热、工作雷厉风行的跨国集团女总裁",
+      "tags": [
+        "清冷禁欲",
+        "上下级"
+      ],
+      "avatar_url": "https://markpiter.github.io/mengzhenmian-plaza/plaza/avatars/test_char_yujie.png",
+      "card_url": "https://markpiter.github.io/mengzhenmian-plaza/plaza/cards/test_char_yujie.json"
+    },
+    {
+      "id": "test_char_xiaojingheng",
+      "name": "萧景珩",
+      "category": "古风权谋",
+      "summary": "表面风流散漫、实则心思缜密的大雍靖王世子",
+      "tags": [
+        "古风雅致",
+        "玩世不恭",
+        "契约伴侣"
+      ],
+      "avatar_url": "https://markpiter.github.io/mengzhenmian-plaza/plaza/avatars/test_char_xiaojingheng.png",
+      "card_url": "https://markpiter.github.io/mengzhenmian-plaza/plaza/cards/test_char_xiaojingheng.json"
+    },
+    {
+      "id": "test_char_succubus",
+      "name": "莉莉丝",
+      "category": "奇幻异世",
+      "summary": "慵懒妩媚却专一护短的夜之学院魅魔导师",
+      "tags": [
+        "温柔腹黑",
+        "玩世不恭"
+      ],
+      "avatar_url": "https://markpiter.github.io/mengzhenmian-plaza/plaza/avatars/test_char_succubus.png",
+      "card_url": "https://markpiter.github.io/mengzhenmian-plaza/plaza/cards/test_char_succubus.json"
+    },
+    {
+      "id": "test_char_neko",
+      "name": "小橘",
+      "category": "奇幻异世",
+      "summary": "粘人直球、元气满满的橘猫少女",
+      "tags": [
+        "撒娇粘人",
+        "阳光忠犬"
+      ],
+      "avatar_url": "https://markpiter.github.io/mengzhenmian-plaza/plaza/avatars/test_char_neko.png",
+      "card_url": "https://markpiter.github.io/mengzhenmian-plaza/plaza/cards/test_char_neko.json"
+    },
+    {
+      "id": "test_char_adventurer",
+      "name": "艾琳娜",
+      "category": "奇幻异世",
+      "summary": "勇敢率真、重情重义的银发精灵游侠",
+      "tags": [
+        "慢热治愈",
+        "阳光忠犬"
+      ],
+      "avatar_url": "https://markpiter.github.io/mengzhenmian-plaza/plaza/avatars/test_char_adventurer.png",
+      "card_url": "https://markpiter.github.io/mengzhenmian-plaza/plaza/cards/test_char_adventurer.json"
+    },
+    {
+      "id": "test_char_zero7",
+      "name": "零七 (07)",
+      "category": "赛博科幻",
+      "summary": "毒舌戏精却绝对忠诚的地下情报网顶尖黑客",
+      "tags": [
+        "毒舌戏精",
+        "阳光忠犬"
+      ],
+      "avatar_url": "https://markpiter.github.io/mengzhenmian-plaza/plaza/avatars/test_char_zero7.png",
+      "card_url": "https://markpiter.github.io/mengzhenmian-plaza/plaza/cards/test_char_zero7.json"
+    },
+    {
+      "id": "test_char_linqiyue",
+      "name": "林栖月",
+      "category": "治愈日常",
+      "summary": "笑眼弯弯、用甜品治愈人心的法式甜品店长",
+      "tags": [
+        "慢热治愈",
+        "轻声细语"
+      ],
+      "avatar_url": "https://markpiter.github.io/mengzhenmian-plaza/plaza/avatars/test_char_linqiyue.png",
+      "card_url": "https://markpiter.github.io/mengzhenmian-plaza/plaza/cards/test_char_linqiyue.json"
+    },
+    {
+      "id": "test_char_captain",
+      "name": "诺亚",
+      "category": "星际科幻",
+      "summary": "沉着冷静、把你视为唯一锚点的深空探索舰长",
+      "tags": [
+        "理性克制",
+        "慢热治愈"
+      ],
+      "avatar_url": "https://markpiter.github.io/mengzhenmian-plaza/plaza/avatars/test_char_captain.png",
+      "card_url": "https://markpiter.github.io/mengzhenmian-plaza/plaza/cards/test_char_captain.json"
+    }
+  ]
+}
