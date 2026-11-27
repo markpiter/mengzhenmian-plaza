@@ -42,7 +42,13 @@
   </section>
   <section id="sec-create" style="display:none">
     <div class="form-box">
-      <h3>✨ 创作新角色卡（导出标准 JSON 或投稿至广场）</h3>
+            <h3>✨ 基于 1词库.md 分组标签点选创作</h3>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <span style="font-size:12px;color:var(--sub)">点击下方分组 #标签 自动拼入设定，也可导入本地 .md 词库：</span>
+        <input type="file" accept=".md,.txt" onchange="loadLocalCiku(this)" style="width:auto;padding:4px;" />
+      </div>
+      <div id="ciku-box" style="display:flex;flex-direction:column;gap:8px;max-height:260px;overflow:auto;padding:8px;background:var(--bg);border-radius:10px;"></div>
+
       <input id="f-name" placeholder="角色名称（如：苏念晚）" />
       <select id="f-cat"><option>现代都市</option><option>古风权谋</option><option>奇幻异世</option><option>赛博科幻</option><option>治愈日常</option><option>星际科幻</option></select>
       <input id="f-sum" placeholder="一句话列表简介" />
@@ -79,6 +85,42 @@ async function init(){
       sl.appendChild(d);
     });
   });
+
+  const cres = await fetch('./plaza/ciku.json'); const cdata = await cres.json();
+  renderCiku(cdata);
+}
+const pickedTags = new Set();
+function renderCiku(cdata){
+  const box = document.getElementById('ciku-box'); box.innerHTML='';
+  Object.entries(cdata).forEach(([grp, tags])=>{
+    const row = document.createElement('div');
+    row.innerHTML = `<b style="font-size:12px;color:#C95B7B">${grp}：</b>`;
+    tags.forEach(t=>{
+      const b = document.createElement('button'); b.className='chip'; b.style.margin='2px'; b.textContent=t;
+      b.onclick=()=>{
+        if(pickedTags.has(t)){pickedTags.delete(t);b.classList.remove('active');}
+        else{pickedTags.add(t);b.classList.add('active');}
+        document.getElementById('f-desc').value = Array.from(pickedTags).join(' ');
+      };
+      row.appendChild(b);
+    });
+    box.appendChild(row);
+  });
+}
+function loadLocalCiku(inp){
+  const file = inp.files[0]; if(!file) return;
+  const r = new FileReader();
+  r.onload=()=>{
+    const lines = r.result.split(/\r?\n/); const obj={}; let cur='自定义';
+    lines.forEach(l=>{
+      const t=l.trim();
+      if(t.endsWith('：')||t.endsWith(':')){cur=t.replace(/[：:]/g,'');}
+      else{const ms=t.match(/#[^\s#]+/g); if(ms){obj[cur]=(obj[cur]||[]).concat(ms);}}
+    });
+    renderCiku(obj);
+  };
+  r.readAsText(file,'utf-8');
+
 }
 function renderCards(){
   const g = document.getElementById('card-grid'); g.innerHTML='';
