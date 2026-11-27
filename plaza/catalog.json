@@ -2,6 +2,7 @@
   "version": 1,
   "categories": [
     "全部",
+    "测试预设",
     "现代都市",
     "古风权谋",
     "奇幻异世",
@@ -10,6 +11,14 @@
     "星际科幻"
   ],
   "cards": [
+    {
+      "id": "preset_liuruyan_baoying",
+      "name": "柳如烟",
+      "category": "测试预设",
+      "summary": "标准7模块测试预设（含14项动态自定义状态，导入App后自动拆分挂载）",
+      "avatar_url": "https://markpiter.github.io/mengzhenmian-plaza/plaza/avatars/preset_01.png",
+      "card_url": "https://markpiter.github.io/mengzhenmian-plaza/plaza/cards/preset_liuruyan_baoying.json"
+    },
     {
       "id": "test_char_sunianwan",
       "name": "苏念晚",
