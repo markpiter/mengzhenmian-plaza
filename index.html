@@ -47,7 +47,10 @@
   <section id="sec-plaza">
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
       <div id="cat-bar"></div>
-      <button class="btn2" onclick="resetLocalPlaza()">🔄 重置本地临时修改</button>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <label class="btn" style="margin:0;cursor:pointer;">📂 批量导入 .md/.json 到广场<input type="file" multiple style="display:none" onchange="importBatchToPlaza(this)"/></label>
+        <button class="btn2" onclick="resetLocalPlaza()">🔄 重置本地临时修改</button>
+      </div>
     </div>
     <div class="grid" id="card-grid"></div>
   </section>
@@ -63,7 +66,8 @@
   <section id="sec-create" style="display:none">
     <div class="panel" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
       <button class="btn" onclick="savePresetToPlaza()">💾 保存预设到广场</button>
-      <label class="btn2" style="margin:0;cursor:pointer;">📂 导入本地 .md/.json<input type="file" accept=".md,.txt,.json" style="display:none" onchange="importLocalFile(this)"/></label>
+      <label class="btn2" style="margin:0;cursor:pointer;">📂 导入本地文件 (.md/.txt/.json)<input type="file" style="display:none" onchange="importLocalFile(this)"/></label>
+      <button class="btn2" onclick="importFromPaste()">📋 粘贴文本导入</button>
       <button class="btn2" onclick="exportCardJson()">💾 导出 7 模块角色卡 (.json)</button>
       <button class="btn2" onclick="copyPreview()">📋 复制完整系统提示词</button>
     </div>
@@ -192,25 +196,152 @@ function buildPromptText(){
 }
 function renderPreview(){ document.getElementById('previewBox').textContent = buildPromptText(); }
 
+function parseCardContentToBundle(rawText, fileName=''){
+  const clean = String(rawText||'').replace(/^\uFEFF/, '').replace(/\r\n/g, '\n').trim();
+  const baseName = (fileName||'').replace(/\.[^.]+$/, '').replace(/^角色-/, '').trim();
+  if(!clean) throw new Error('文件内容为空');
+
+  // 1. JSON 路径（不依赖扩展名，支持 LuvMemo V2、SillyTavern V2、扁平 JSON）
+  if(clean.startsWith('{')){
+    const repaired = clean.replace(/,\s*([}\]])/g, '$1');
+    const j = JSON.parse(repaired);
+    const notes = j.creator_notes || (j.data && j.data.creator_notes) || '';
+    if(typeof notes === 'string' && notes.startsWith('__MZM_CONFIGS_V2__:')){
+      return JSON.parse(notes.slice(19));
+    }
+    const src = (j.data && typeof j.data === 'object') ? j.data : j;
+    const b = collectBundle();
+    b.charName = src.charName || src.name || baseName || b.charName;
+    b.personality = src.personality || b.personality;
+    b.bodyDesc = src.bodyDesc || src.description || b.bodyDesc;
+    b.currentAction = src.currentAction || src.scenario || src.first_mes || b.currentAction;
+    b.firstMes = src.firstMes || src.first_mes || '';
+    b.coreLoreText = src.coreLoreText || src.system_prompt || b.coreLoreText;
+    if(Array.isArray(src.statusItems)) b.statusItems = src.statusItems;
+    return b;
+  }
+
+  // 2. Markdown / 纯文本三层宽松解析
+  const normalized = clean.replace(/(?:<\|im_start\|>system\s*)+/g, '<|im_start|>system\n');
+  let blocks = [...normalized.matchAll(/<\|im_start\|>system\s*([\s\S]*?)(?:<\|im_end\|>|(?=<\|im_start\|>system)|$)/g)]
+    .map(m => m[1].trim()).filter(Boolean);
+  if(blocks.length === 0){
+    blocks = normalized.split(/\n(?=(?:===|#{1,4}\s))/).map(s=>s.trim()).filter(Boolean);
+  }
+  const full = blocks.join('\n\n') || clean;
+  const grab = (txt, keys, defVal='') => {
+    for(const k of keys){
+      const re = new RegExp(`^\\s*(?:-\\s*)?${k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}\\s*[:：]\\s*(.+)$`, 'm');
+      const m = txt.match(re);
+      if(m && m[1].trim()) return m[1].trim();
+    }
+    return defVal;
+  };
+
+  const b = collectBundle();
+  const jbBlocks = blocks.filter(x => x.includes('system_message') || x.includes('Operation_Pattern') || x.includes('SOUL.md'));
+  if(jbBlocks.length) b.jailbreakText = jbBlocks.join('\n\n');
+  else if(blocks.length >= 2 && !blocks[0].includes('主要设定')) b.jailbreakText = blocks.slice(0,2).join('\n\n');
+
+  const lore = blocks.find(x => x.includes('主要设定')); if(lore) b.coreLoreText = lore;
+  const rule = blocks.find(x => x.includes('对话格式规则')); if(rule) b.dialogueRuleText = rule;
+
+  const worldBlk = blocks.find(x => x.includes('世界初始设定') || x.includes('世界设定')) || full;
+  b.worldDate = grab(worldBlk, ['日期','初始日期'], b.worldDate);
+  b.climate = grab(worldBlk, ['气候'], b.climate);
+  b.season = grab(worldBlk, ['季节'], b.season);
+  b.weather = grab(worldBlk, ['天气'], b.weather);
+  b.temperature = grab(worldBlk, ['气温','温度'], b.temperature);
+  b.wind = grab(worldBlk, ['风力'], b.wind);
+  b.time24h = grab(worldBlk, ['时间(24h)','时间'], b.time24h);
+  const envDesc = grab(worldBlk, ['环境','地点'], '');
+
+  const pBlk = blocks.find(x => x.includes('人物初始设定') || x.includes('人物设定')) || full;
+  b.charName = grab(pBlk, ['姓名','名字','角色名'], baseName || b.charName);
+  b.charGender = grab(pBlk, ['性别'], b.charGender);
+  b.charAge = grab(pBlk, ['外表年龄','年龄'], b.charAge);
+  b.charMentalAge = grab(pBlk, ['心理年龄'], b.charAge);
+  b.callUser = grab(pBlk, ['称呼','对User称呼'], b.callUser);
+  b.height = grab(pBlk, ['身高'], b.height);
+  b.weight = grab(pBlk, ['体重'], b.weight);
+  b.measurements = grab(pBlk, ['三围'], b.measurements);
+  b.bodyDesc = grab(pBlk, ['身材体型','身材体态','身材'], b.bodyDesc);
+  b.hairStyle = grab(pBlk, ['发型'], b.hairStyle);
+  b.hairColor = grab(pBlk, ['发色'], b.hairColor);
+  b.eyeColor = grab(pBlk, ['瞳色'], b.eyeColor);
+  b.skinColor = grab(pBlk, ['肤色'], b.skinColor);
+  b.personality = grab(pBlk, ['性格','性格设定'], b.personality);
+  b.location = grab(pBlk, ['当前位置','位置'], b.location);
+  b.clothing = grab(pBlk, ['衣着状态','衣着','服装'], b.clothing);
+
+  const pubicHair = grab(pBlk, ['阴毛'], '');
+  const sexState = grab(pBlk, ['性器状态'], '');
+  const specState = grab(pBlk, ['其他特殊状态描述','特殊状态'], '');
+  const bsParts = [sexState, specState, pubicHair ? '阴毛: '+pubicHair : ''].filter(Boolean);
+  if(bsParts.length) b.bodyStatus = bsParts.join(' | ');
+
+  const stKeys = ['种族','爱意','羞耻','舒适','性欲','饥饿','服从','体力','兴奋','满足','好感度','心情'];
+  const parsedSt = [];
+  for(const k of stKeys){
+    const val = grab(pBlk, [k], '');
+    if(val) parsedSt.push({name:k, value:val});
+  }
+  if(parsedSt.length) b.statusItems = parsedSt;
+
+  const actBlk = blocks.find(x => x.includes('当前行动概述'));
+  if(actBlk){
+    b.currentAction = actBlk.replace(/^[\s\S]*?当前行动概述[:：]?\s*/, '').replace(/\}\s*$/, '').trim();
+  }
+  b.backstory = [envDesc ? '环境：'+envDesc : '', b.coreLoreText].filter(Boolean).join('\n');
+  return b;
+}
+
 function importLocalFile(inp){
-  const f=inp.files[0]; if(!f)return;
+  const f=inp.files&&inp.files[0]; if(!f)return;
   const r=new FileReader();
   r.onload=()=>{
-    const txt=String(r.result||'');
-    if(f.name.endsWith('.json')){
-      const j=JSON.parse(txt); const notes=j.creator_notes||'';
-      if(notes.startsWith('__MZM_CONFIGS_V2__:')) applyBundle(JSON.parse(notes.slice(19)));
-      else { s('charName',j.name); s('personality',j.personality); s('currentAction',j.scenario||j.first_mes); renderPreview(); }
-    } else {
-      const blocks=[...txt.matchAll(/<\|im_start\|>system\s*([\s\S]*?)<\|im_end\|>/g)].map(m=>m[1].trim());
-      if(blocks.length>=2) s('jailbreakText', blocks.slice(0,2).join('\n\n'));
-      const lore=blocks.find(b=>b.includes('**主要设定**')); if(lore) s('coreLoreText', lore);
-      const rule=blocks.find(b=>b.includes('**对话格式规则**')); if(rule) s('dialogueRuleText', rule);
-      const act=blocks.find(b=>b.includes('#### 当前行动概述')); if(act) s('currentAction', act.replace(/^[\s\S]*?当前行动概述[:：]?\s*/,'').replace(/\}\s*$/,'').trim());
-      renderPreview(); alert('已解析 .md 预设到 7 模块表单！');
-    }
-  }; r.readAsText(f,'utf-8');
+    try{
+      const b=parseCardContentToBundle(r.result, f.name);
+      applyBundle(b);
+      alert('✅ 导入成功：「'+(b.charName||'未命名')+'」（含 '+(b.statusItems||[]).length+' 项动态状态）');
+    }catch(err){ alert('❌ 导入失败：'+(err.message||err)); }
+    inp.value='';
+  };
+  r.readAsText(f,'utf-8');
 }
+
+function importFromPaste(){
+  const txt=prompt('请粘贴角色卡全文（支持 .md 预设、SillyTavern JSON 或 LuvMemo JSON）：');
+  if(!txt||!txt.trim())return;
+  try{
+    const b=parseCardContentToBundle(txt, '');
+    applyBundle(b);
+    alert('✅ 粘贴导入成功：「'+(b.charName||'未命名')+'」（含 '+(b.statusItems||[]).length+' 项动态状态）');
+  }catch(err){ alert('❌ 解析失败：'+(err.message||err)); }
+}
+
+function importBatchToPlaza(inp){
+  const files=[...(inp.files||[])]; if(!files.length)return;
+  requireAdmin(async ()=>{
+    const edits=getLocalEdits(); let ok=0; const errs=[];
+    for(const f of files){
+      try{
+        const txt=await f.text();
+        const b=parseCardContentToBundle(txt, f.name);
+        const id='custom_'+Date.now()+'_'+Math.random().toString(36).slice(2,6);
+        edits[id]={
+          id, name:b.charName||'未命名角色', category:'自定义预设',
+          summary:`${b.charGender||'女'} · ${b.charAge||'?'}岁 · 含${(b.statusItems||[]).length}项状态`,
+          avatar_url:DEF_AVATAR, creator_notes:'__MZM_CONFIGS_V2__:'+JSON.stringify(b)
+        };
+        ok++;
+      }catch(e){ errs.push(f.name+': '+(e.message||e)); }
+    }
+    setLocalEdits(edits); drawPlazaCards(); inp.value='';
+    alert(`批量导入完成：成功 ${ok} 个`+(errs.length?`\n失败：${errs.join('; ')}`:''));
+  });
+}
+
 function downloadJsonObj(obj, filename){
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([JSON.stringify(obj,null,2)],{type:'application/json'}));
