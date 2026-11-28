@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>梦枕眠 · 7模块角色卡创作与预设广场</title>
+<title>LuvMemo · 7模块角色卡创作与预设广场</title>
 <style>
   :root { --bg:#FFF9FA; --card:#FFFFFF; --pri:#F28BA8; --pri2:#C95B7B; --soft:#FDE8EE; --txt:#3B2E33; --sub:#7A6870; --bd:#F3DCE3; }
   body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--txt); }
@@ -34,7 +34,7 @@
 </head>
 <body>
 <header>
-  <h1>🌸 梦枕眠 · 7模块角色卡创作与预设广场</h1>
+  <h1>🌸 LuvMemo · 7模块角色卡创作与预设广场</h1>
   <div class="tabs">
     <button class="tab active" onclick="showTab('plaza',this)">🌸 角色预设广场</button>
     <button class="tab" onclick="requireAdmin(()=>showTab('create',this))">🔐 后台创作 & 管理</button>
@@ -203,6 +203,8 @@ function savePresetToPlaza(){
     const edits=getLocalEdits(); edits[id]=obj; setLocalEdits(edits); editingCardId=null; alert('已保存预设「'+obj.name+'」到广场！'); drawPlazaCards();
   });
 }
+function renamePlazaCard(id){ requireAdmin(()=>{ const n=prompt("输入新名称："); if(!n)return; const e=getLocalEdits(); e[id]=Object.assign(e[id]||{}, {name:n}); setLocalEdits(e); drawPlazaCards(); }); }
+function clonePlazaCard(id){ requireAdmin(()=>{ const c=(window._allCards||[]).find(x=>x.id===id); if(!c)return; const e=getLocalEdits(); const nid=id+"_copy_"+Date.now(); e[nid]=Object.assign({},c,{id:nid,name:c.name+"（副本）"}); setLocalEdits(e); drawPlazaCards(); }); }
 function editPlazaCard(id){
   requireAdmin(async ()=>{
     const edits=getLocalEdits(); let cj=edits[id];
