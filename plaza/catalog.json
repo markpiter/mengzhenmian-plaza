@@ -6,44 +6,68 @@
   ],
   "cards": [
     {
-      "id": "plaza_selena_nun",
-      "name": "赛琳娜（堕落修女）",
-      "category": "奇幻异界",
-      "summary": "赛琳娜（堕落修女） · 含 10 项动态状态",
-      "avatar_url": "https://markpiter.github.io/mengzhenmian-plaza/plaza/avatars/test_char_succubus.png",
-      "card_url": "https://markpiter.github.io/mengzhenmian-plaza/plaza/cards/plaza_selena_nun.json"
+      "id": "custom_1795883079630_iabn",
+      "name": "堕落少爷-莱昂",
+      "category": "自定义预设",
+      "summary": "女 · 22岁 · 含3项状态",
+      "avatar_url": "https://markpiter.github.io/mengzhenmian-plaza/plaza/avatars/custom_1795883079630_iabn_1795885173753.jpg",
+      "card_url": "https://markpiter.github.io/mengzhenmian-plaza/plaza/cards/custom_1795883079630_iabn.json"
     },
     {
-      "id": "plaza_linruobing_prof",
-      "name": "林若冰（禁欲教授）",
-      "category": "剧情向",
-      "summary": "林若冰（禁欲教授） · 含 10 项动态状态",
-      "avatar_url": "https://markpiter.github.io/mengzhenmian-plaza/plaza/avatars/test_char_yujie.png",
-      "card_url": "https://markpiter.github.io/mengzhenmian-plaza/plaza/cards/plaza_linruobing_prof.json"
+      "id": "custom_1795883079630_9blz",
+      "name": "堕落修女-赛琳娜",
+      "category": "自定义预设",
+      "summary": "女 · 22岁 · 含3项状态",
+      "avatar_url": "https://markpiter.github.io/mengzhenmian-plaza/plaza/avatars/custom_1795883079630_9blz_1795885178520.jpg",
+      "card_url": "https://markpiter.github.io/mengzhenmian-plaza/plaza/cards/custom_1795883079630_9blz.json"
     },
     {
-      "id": "plaza_guchen_ceo",
-      "name": "顾宸（冷酷总裁）",
-      "category": "剧情向",
-      "summary": "顾宸（冷酷总裁） · 含 10 项动态状态",
-      "avatar_url": "https://markpiter.github.io/mengzhenmian-plaza/plaza/avatars/test_char_captain.png",
-      "card_url": "https://markpiter.github.io/mengzhenmian-plaza/plaza/cards/plaza_guchen_ceo.json"
+      "id": "custom_1795883079631_00k9",
+      "name": "禁忌玩偶-露露",
+      "category": "自定义预设",
+      "summary": "女 · 22岁 · 含3项状态",
+      "avatar_url": "https://markpiter.github.io/mengzhenmian-plaza/plaza/avatars/custom_1795883079631_00k9_1795885183672.jpg",
+      "card_url": "https://markpiter.github.io/mengzhenmian-plaza/plaza/cards/custom_1795883079631_00k9.json"
     },
     {
-      "id": "plaza_rhode_guard",
-      "name": "罗德（偏执禁卫）",
-      "category": "奇幻异界",
-      "summary": "罗德（偏执禁卫） · 含 10 项动态状态",
-      "avatar_url": "https://markpiter.github.io/mengzhenmian-plaza/plaza/avatars/test_char_adventurer.png",
-      "card_url": "https://markpiter.github.io/mengzhenmian-plaza/plaza/cards/plaza_rhode_guard.json"
+      "id": "custom_1795883079632_duun",
+      "name": "禁欲教授-林若冰",
+      "category": "自定义预设",
+      "summary": "女 · 22岁 · 含3项状态",
+      "avatar_url": "https://markpiter.github.io/mengzhenmian-plaza/plaza/avatars/custom_1795883079632_duun_1795885188430.jpg",
+      "card_url": "https://markpiter.github.io/mengzhenmian-plaza/plaza/cards/custom_1795883079632_duun.json"
     },
     {
-      "id": "plaza_elena_ceo",
-      "name": "艾琳娜（顶级女总裁）",
-      "category": "剧情向",
-      "summary": "艾琳娜（顶级女总裁） · 含 10 项动态状态",
-      "avatar_url": "https://markpiter.github.io/mengzhenmian-plaza/plaza/avatars/test_char_linqiyue.png",
-      "card_url": "https://markpiter.github.io/mengzhenmian-plaza/plaza/cards/plaza_elena_ceo.json"
+      "id": "custom_1795883079633_9b44",
+      "name": "冷酷总裁-顾宸",
+      "category": "自定义预设",
+      "summary": "女 · 22岁 · 含3项状态",
+      "avatar_url": "https://markpiter.github.io/mengzhenmian-plaza/plaza/avatars/custom_1795883079633_9b44_1795885193392.jpg",
+      "card_url": "https://markpiter.github.io/mengzhenmian-plaza/plaza/cards/custom_1795883079633_9b44.json"
+    },
+    {
+      "id": "custom_1795883079634_c0ud",
+      "name": "偏执禁卫-罗德",
+      "category": "自定义预设",
+      "summary": "女 · 22岁 · 含3项状态",
+      "avatar_url": "https://markpiter.github.io/mengzhenmian-plaza/plaza/avatars/custom_1795883079634_c0ud_1795885197996.jpg",
+      "card_url": "https://markpiter.github.io/mengzhenmian-plaza/plaza/cards/custom_1795883079634_c0ud.json"
+    },
+    {
+      "id": "custom_1795883079634_1tah",
+      "name": "熟女诱惑-艾琳娜",
+      "category": "自定义预设",
+      "summary": "女 · 22岁 · 含3项状态",
+      "avatar_url": "https://markpiter.github.io/mengzhenmian-plaza/plaza/avatars/custom_1795883079634_1tah_1795885203180.jpg",
+      "card_url": "https://markpiter.github.io/mengzhenmian-plaza/plaza/cards/custom_1795883079634_1tah.json"
+    },
+    {
+      "id": "custom_1795883079635_cc60",
+      "name": "严厉长辈-亚瑟",
+      "category": "自定义预设",
+      "summary": "女 · 22岁 · 含3项状态",
+      "avatar_url": "https://markpiter.github.io/mengzhenmian-plaza/plaza/avatars/custom_1795883079635_cc60_1795885208115.jpg",
+      "card_url": "https://markpiter.github.io/mengzhenmian-plaza/plaza/cards/custom_1795883079635_cc60.json"
     }
   ]
 }
