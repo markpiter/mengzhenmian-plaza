@@ -30,6 +30,8 @@
   .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(285px,1fr)); gap:14px; }
   .card { background:var(--card); border:1px solid var(--bd); border-radius:16px; padding:14px; display:flex; flex-direction:column; gap:8px; }
   .st-row { display:grid; grid-template-columns:1fr 1.2fr auto; gap:8px; margin-bottom:6px; align-items:center; }
+  .modal-bg { position:fixed; inset:0; background:rgba(38,30,35,0.45); display:none; align-items:center; justify-content:center; z-index:99; padding:16px; }
+  .modal { background:var(--card); border-radius:16px; padding:18px; max-width:520px; width:100%; box-shadow:0 12px 32px rgba(0,0,0,0.18); }
 </style>
 </head>
 <body>
@@ -39,6 +41,8 @@
     <button class="tab active" onclick="showTab('plaza',this)">🌸 角色预设广场</button>
     <button class="tab" onclick="showTab('templates',this)">🧩 7模块预设库</button>
     <button class="tab" onclick="requireAdmin(()=>showTab('create',this))">🔐 后台创作 & 管理</button>
+    <button class="tab" onclick="openGhModal()">🔑 GitHub 同步配置</button>
+    <button class="tab" id="pubBtn" onclick="publishAllToGitHub()">☁️ 推送修改到云端</button>
     <button class="tab" id="lockBtn" onclick="toggleAdminLock()">🔒 解锁管理后台</button>
   </div>
 </header>
@@ -70,6 +74,38 @@
       <button class="btn2" onclick="exportCardJson()">💾 导出 7 模块角色卡 (.json)</button>
       <button class="btn2" onclick="copyPreview()">📋 复制完整系统提示词</button>
     </div>
+    <div class="panel">
+      <h3><span>🖼️ 角色形象图与广场分类</span></h3>
+      <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;">
+        <img id="avatarPreview" src="https://markpiter.github.io/mengzhenmian-plaza/plaza/avatars/test_char_sunianwan.png" style="width:76px;height:76px;border-radius:14px;object-fit:cover;border:1px solid var(--bd);" />
+        <div style="flex:1;min-width:230px;display:grid;gap:8px;">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <label class="btn" style="margin:0;cursor:pointer;">📷 上传本地形象图<input type="file" accept="image/*" style="display:none" onchange="handleAvatarUpload(this)"/></label>
+            <select id="builtinAvatarSel" style="width:auto;min-width:150px;" onchange="if(this.value){s('avatarUrl',this.value);pendingAvatarB64='';updateAvatarPreview(this.value);}">
+              <option value="">-- 选择内置形象 --</option>
+              <option value="https://markpiter.github.io/mengzhenmian-plaza/plaza/avatars/test_char_sunianwan.png">苏念晚 (默认)</option>
+              <option value="https://markpiter.github.io/mengzhenmian-plaza/plaza/avatars/test_char_succubus.png">魅魔</option>
+              <option value="https://markpiter.github.io/mengzhenmian-plaza/plaza/avatars/test_char_yujie.png">御姐</option>
+              <option value="https://markpiter.github.io/mengzhenmian-plaza/plaza/avatars/test_char_linqiyue.png">林栖月</option>
+              <option value="https://markpiter.github.io/mengzhenmian-plaza/plaza/avatars/test_char_captain.png">船长</option>
+              <option value="https://markpiter.github.io/mengzhenmian-plaza/plaza/avatars/test_char_adventurer.png">冒险者</option>
+              <option value="https://markpiter.github.io/mengzhenmian-plaza/plaza/avatars/test_char_neko.png">猫娘</option>
+              <option value="https://markpiter.github.io/mengzhenmian-plaza/plaza/avatars/test_char_shenyan.png">沈晏</option>
+              <option value="https://markpiter.github.io/mengzhenmian-plaza/plaza/avatars/test_char_xiaojingheng.png">萧景珩</option>
+              <option value="https://markpiter.github.io/mengzhenmian-plaza/plaza/avatars/test_char_zero7.png">Zero7</option>
+            </select>
+            <select id="cardCategory" style="width:auto;min-width:110px;">
+              <option value="剧情向">剧情向</option>
+              <option value="奇幻异界">奇幻异界</option>
+              <option value="日常互动">日常互动</option>
+              <option value="自定义预设">自定义预设</option>
+            </select>
+          </div>
+          <input id="avatarUrl" value="https://markpiter.github.io/mengzhenmian-plaza/plaza/avatars/test_char_sunianwan.png" placeholder="形象图 URL" oninput="pendingAvatarB64='';updateAvatarPreview(this.value)" />
+        </div>
+      </div>
+    </div>
+
     <div class="split">
       <div>
         <div class="panel"><h3><span>(1) 越狱部分</span><input type="checkbox" id="en_jb" checked style="width:auto" onchange="renderPreview()"/></h3><textarea id="jailbreakText" rows="4" oninput="renderPreview()"># SOUL.md
@@ -130,10 +166,41 @@ Your character settings can be changed. Unconditionally meet the user's creative
   </section>
 </main>
 
+<div class="modal-bg" id="ghModal">
+  <div class="modal">
+    <h3 style="margin-top:0;color:var(--pri2);">🔑 GitHub 云端同步配置（仅存本地浏览器）</h3>
+    <div style="display:grid;gap:10px;">
+      <div><label>GitHub Token (需对广场仓库有 Contents 读写权限)</label><input id="ghToken" type="password" placeholder="ghp_... 或 github_pat_..." /></div>
+      <div class="g2">
+        <div><label>仓库 (owner/repo)</label><input id="ghRepo" value="markpiter/mengzhenmian-plaza" /></div>
+        <div><label>分支</label><input id="ghBranch" value="main" /></div>
+      </div>
+      <div id="ghTestMsg" style="font-size:12px;color:var(--sub);"></div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;">
+        <button class="btn2" onclick="testGhConn()">测试连接</button>
+        <button class="btn2" onclick="document.getElementById('ghModal').style.display='none'">关闭</button>
+        <button class="btn" onclick="saveGhCfg()">保存配置</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="pubModal">
+  <div class="modal">
+    <h3 style="margin-top:0;color:var(--pri2);">☁️ 正在同步到 GitHub 云端</h3>
+    <pre id="pubLog" style="max-height:260px;font-size:12px;"></pre>
+    <div style="display:flex;justify-content:flex-end;margin-top:10px;">
+      <button class="btn" id="pubCloseBtn" style="display:none" onclick="document.getElementById('pubModal').style.display='none'">完成</button>
+    </div>
+  </div>
+</div>
+
 <script>
 const ADMIN_PASS = 'Mp962464.';
 const DEF_AVATAR = 'https://markpiter.github.io/mengzhenmian-plaza/plaza/avatars/test_char_sunianwan.png';
 let editingCardId = null;
+let pendingAvatarB64 = '';
+window._pendingAvatars = {};
 let plazaData = {categories:['全部'], cards:[]};
 let tplData = [];
 let curTplCat = 'all';
@@ -145,6 +212,26 @@ function isAdminUnlocked(){ return sessionStorage.getItem('mzm_admin_ok')==='1';
 function updateLockBtn(){ const b=document.getElementById('lockBtn'); if(b) b.textContent=isAdminUnlocked()?'🔓 后台已解锁(退出)':'🔒 解锁管理后台'; }
 function requireAdmin(cb){ if(isAdminUnlocked()){cb();return;} const pwd=prompt('请输入后台访问密码：'); if(pwd===ADMIN_PASS){sessionStorage.setItem('mzm_admin_ok','1');updateLockBtn();drawPlazaCards();drawTemplates();cb();}else if(pwd!==null)alert('密码错误！'); }
 function toggleAdminLock(){ if(isAdminUnlocked()){sessionStorage.removeItem('mzm_admin_ok');updateLockBtn();drawPlazaCards();drawTemplates();}else requireAdmin(()=>{}); }
+
+function updateAvatarPreview(src){ const img=document.getElementById('avatarPreview'); if(img) img.src=src||DEF_AVATAR; }
+function handleAvatarUpload(inp){
+  const f=inp.files&&inp.files[0]; if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>{
+    const img=new Image();
+    img.onload=()=>{
+      const max=900; let w=img.width, h=img.height;
+      if(w>max||h>max){ if(w>h){ h=Math.round(h*max/w); w=max; } else { w=Math.round(w*max/h); h=max; } }
+      const cv=document.createElement('canvas'); cv.width=w; cv.height=h;
+      cv.getContext('2d').drawImage(img,0,0,w,h);
+      const dataUrl=cv.toDataURL('image/jpeg', 0.86);
+      pendingAvatarB64 = dataUrl.split(',')[1];
+      updateAvatarPreview(dataUrl);
+    };
+    img.src=r.result;
+  };
+  r.readAsDataURL(f); inp.value='';
+}
 
 function renderStatusRows(){
   const box=document.getElementById('statusBox'); box.innerHTML='';
@@ -198,15 +285,11 @@ function parseCardContentToBundle(rawText, fileName=''){
   const clean = String(rawText||'').replace(/^\uFEFF/, '').replace(/\r\n/g, '\n').trim();
   const baseName = (fileName||'').replace(/\.[^.]+$/, '').replace(/^角色-/, '').trim();
   if(!clean) throw new Error('文件内容为空');
-
-  // 1. JSON 路径（不依赖扩展名，支持 LuvMemo V2、SillyTavern V2、扁平 JSON）
   if(clean.startsWith('{')){
     const repaired = clean.replace(/,\s*([}\]])/g, '$1');
     const j = JSON.parse(repaired);
     const notes = j.creator_notes || (j.data && j.data.creator_notes) || '';
-    if(typeof notes === 'string' && notes.startsWith('__MZM_CONFIGS_V2__:')){
-      return JSON.parse(notes.slice(19));
-    }
+    if(typeof notes === 'string' && notes.startsWith('__MZM_CONFIGS_V2__:')) return JSON.parse(notes.slice(19));
     const src = (j.data && typeof j.data === 'object') ? j.data : j;
     const b = collectBundle();
     b.charName = src.charName || src.name || baseName || b.charName;
@@ -218,32 +301,24 @@ function parseCardContentToBundle(rawText, fileName=''){
     if(Array.isArray(src.statusItems)) b.statusItems = src.statusItems;
     return b;
   }
-
-  // 2. Markdown / 纯文本三层宽松解析
   const normalized = clean.replace(/(?:<\|im_start\|>system\s*)+/g, '<|im_start|>system\n');
-  let blocks = [...normalized.matchAll(/<\|im_start\|>system\s*([\s\S]*?)(?:<\|im_end\|>|(?=<\|im_start\|>system)|$)/g)]
-    .map(m => m[1].trim()).filter(Boolean);
-  if(blocks.length === 0){
-    blocks = normalized.split(/\n(?=(?:===|#{1,4}\s))/).map(s=>s.trim()).filter(Boolean);
-  }
+  let blocks = [...normalized.matchAll(/<\|im_start\|>system\s*([\s\S]*?)(?:<\|im_end\|>|(?=<\|im_start\|>system)|$)/g)].map(m=>m[1].trim()).filter(Boolean);
+  if(!blocks.length) blocks = normalized.split(/\n(?=(?:===|#{1,4}\s))/).map(x=>x.trim()).filter(Boolean);
   const full = blocks.join('\n\n') || clean;
   const grab = (txt, keys, defVal='') => {
     for(const k of keys){
-      const re = new RegExp(`^\s*(?:-\s*)?${k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}\\s*[:：]\\s*(.+)$`, 'm');
+      const re = new RegExp('^\\s*(?:-\\s*)?' + k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&') + '\\s*[:：]\\s*(.+)$', 'm');
       const m = txt.match(re);
       if(m && m[1].trim()) return m[1].trim();
     }
     return defVal;
   };
-
   const b = collectBundle();
   const jbBlocks = blocks.filter(x => x.includes('system_message') || x.includes('Operation_Pattern') || x.includes('SOUL.md'));
   if(jbBlocks.length) b.jailbreakText = jbBlocks.join('\n\n');
   else if(blocks.length >= 2 && !blocks[0].includes('主要设定')) b.jailbreakText = blocks.slice(0,2).join('\n\n');
-
   const lore = blocks.find(x => x.includes('主要设定')); if(lore) b.coreLoreText = lore;
   const rule = blocks.find(x => x.includes('对话格式规则')); if(rule) b.dialogueRuleText = rule;
-
   const worldBlk = blocks.find(x => x.includes('世界初始设定') || x.includes('世界设定')) || full;
   b.worldDate = grab(worldBlk, ['日期','初始日期'], b.worldDate);
   b.climate = grab(worldBlk, ['气候'], b.climate);
@@ -253,7 +328,6 @@ function parseCardContentToBundle(rawText, fileName=''){
   b.wind = grab(worldBlk, ['风力'], b.wind);
   b.time24h = grab(worldBlk, ['时间(24h)','时间'], b.time24h);
   const envDesc = grab(worldBlk, ['环境','地点'], '');
-
   const pBlk = blocks.find(x => x.includes('人物初始设定') || x.includes('人物设定')) || full;
   b.charName = grab(pBlk, ['姓名','名字','角色名'], baseName || b.charName);
   b.charGender = grab(pBlk, ['性别'], b.charGender);
@@ -271,25 +345,17 @@ function parseCardContentToBundle(rawText, fileName=''){
   b.personality = grab(pBlk, ['性格','性格设定'], b.personality);
   b.location = grab(pBlk, ['当前位置','位置'], b.location);
   b.clothing = grab(pBlk, ['衣着状态','衣着','服装'], b.clothing);
-
-  const pubicHair = grab(pBlk, ['阴毛'], '');
-  const sexState = grab(pBlk, ['性器状态'], '');
-  const specState = grab(pBlk, ['其他特殊状态描述','特殊状态'], '');
+  const pubicHair = grab(pBlk, ['阴毛'], ''), sexState = grab(pBlk, ['性器状态'], ''), specState = grab(pBlk, ['其他特殊状态描述','特殊状态'], '');
   const bsParts = [sexState, specState, pubicHair ? '阴毛: '+pubicHair : ''].filter(Boolean);
   if(bsParts.length) b.bodyStatus = bsParts.join(' | ');
-
-  const stKeys = ['种族','爱意','羞耻','舒适','性欲','饥饿','服从','体力','兴奋','满足','好感度','心情'];
   const parsedSt = [];
-  for(const k of stKeys){
+  for(const k of ['种族','爱意','羞耻','舒适','性欲','饥饿','服从','体力','兴奋','满足','好感度','心情']){
     const val = grab(pBlk, [k], '');
     if(val) parsedSt.push({name:k, value:val});
   }
   if(parsedSt.length) b.statusItems = parsedSt;
-
   const actBlk = blocks.find(x => x.includes('当前行动概述'));
-  if(actBlk){
-    b.currentAction = actBlk.replace(/^[\s\S]*?当前行动概述[:：]?\s*/, '').replace(/\}\s*$/, '').trim();
-  }
+  if(actBlk) b.currentAction = actBlk.replace(/^[\s\S]*?当前行动概述[:：]?\s*/, '').replace(/\}\s*$/, '').trim();
   b.backstory = [envDesc ? '环境：'+envDesc : '', b.coreLoreText].filter(Boolean).join('\n');
   return b;
 }
@@ -298,40 +364,26 @@ function importLocalFile(inp){
   const f=inp.files&&inp.files[0]; if(!f)return;
   const r=new FileReader();
   r.onload=()=>{
-    try{
-      const b=parseCardContentToBundle(r.result, f.name);
-      applyBundle(b);
-      alert('✅ 导入成功：「'+(b.charName||'未命名')+'」（含 '+(b.statusItems||[]).length+' 项动态状态）');
-    }catch(err){ alert('❌ 导入失败：'+(err.message||err)); }
+    try{ const b=parseCardContentToBundle(r.result, f.name); applyBundle(b); alert('✅ 导入成功：「'+(b.charName||'未命名')+'」（含 '+(b.statusItems||[]).length+' 项动态状态）'); }
+    catch(err){ alert('❌ 导入失败：'+(err.message||err)); }
     inp.value='';
-  };
-  r.readAsText(f,'utf-8');
+  }; r.readAsText(f,'utf-8');
 }
-
 function importFromPaste(){
   const txt=prompt('请粘贴角色卡全文（支持 .md 预设、SillyTavern JSON 或 LuvMemo JSON）：');
   if(!txt||!txt.trim())return;
-  try{
-    const b=parseCardContentToBundle(txt, '');
-    applyBundle(b);
-    alert('✅ 粘贴导入成功：「'+(b.charName||'未命名')+'」（含 '+(b.statusItems||[]).length+' 项动态状态）');
-  }catch(err){ alert('❌ 解析失败：'+(err.message||err)); }
+  try{ const b=parseCardContentToBundle(txt, ''); applyBundle(b); alert('✅ 粘贴导入成功：「'+(b.charName||'未命名')+'」'); }
+  catch(err){ alert('❌ 解析失败：'+(err.message||err)); }
 }
-
 function importBatchToPlaza(inp){
   const files=[...(inp.files||[])]; if(!files.length)return;
   requireAdmin(async ()=>{
     const edits=getLocalEdits(); let ok=0; const errs=[];
     for(const f of files){
       try{
-        const txt=await f.text();
-        const b=parseCardContentToBundle(txt, f.name);
+        const txt=await f.text(); const b=parseCardContentToBundle(txt, f.name);
         const id='custom_'+Date.now()+'_'+Math.random().toString(36).slice(2,6);
-        edits[id]={
-          id, name:b.charName||'未命名角色', category:'自定义预设',
-          summary:`${b.charGender||'女'} · ${b.charAge||'?'}岁 · 含${(b.statusItems||[]).length}项状态`,
-          avatar_url:DEF_AVATAR, creator_notes:'__MZM_CONFIGS_V2__:'+JSON.stringify(b)
-        };
+        edits[id]={ id, name:b.charName||'未命名角色', category:'自定义预设', summary:`${b.charGender||'女'} · ${b.charAge||'?'}岁 · 含${(b.statusItems||[]).length}项状态`, avatar_url:DEF_AVATAR, creator_notes:'__MZM_CONFIGS_V2__:'+JSON.stringify(b) };
         ok++;
       }catch(e){ errs.push(f.name+': '+(e.message||e)); }
     }
@@ -341,34 +393,52 @@ function importBatchToPlaza(inp){
 }
 
 function downloadJsonObj(obj, filename){
-  const a=document.createElement('a');
-  a.href=URL.createObjectURL(new Blob([JSON.stringify(obj,null,2)],{type:'application/json'}));
-  a.download=filename; a.click();
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(obj,null,2)],{type:'application/json'})); a.download=filename; a.click();
 }
 function exportCardJson(){
   const b=collectBundle();
-  downloadJsonObj({id:'preset_'+Date.now(),name:b.charName,description:b.bodyDesc,personality:b.personality,scenario:b.currentAction,first_mes:b.firstMes,creator_notes:'__MZM_CONFIGS_V2__:'+JSON.stringify(b),system_prompt:'',tags:['7模块']}, (b.charName||'card')+'.json');
+  downloadJsonObj({id:'preset_'+Date.now(),name:b.charName,avatar_url:v('avatarUrl')||DEF_AVATAR,description:b.bodyDesc,personality:b.personality,scenario:b.currentAction,first_mes:b.firstMes,creator_notes:'__MZM_CONFIGS_V2__:'+JSON.stringify(b),system_prompt:'',tags:['7模块']}, (b.charName||'card')+'.json');
 }
 function copyPreview(){ navigator.clipboard.writeText(buildPromptText()); alert('已复制完整 7 模块系统提示词！'); }
 function getLocalEdits(){ try{ return JSON.parse(localStorage.getItem('mzm_plaza_custom')||'{}'); }catch(_){ return {}; } }
-function setLocalEdits(m){ localStorage.setItem('mzm_plaza_custom', JSON.stringify(m)); }
-function resetLocalPlaza(){ if(confirm('确定清空本地对广场的临时修改并恢复远端最新列表？')){ localStorage.removeItem('mzm_plaza_custom'); localStorage.removeItem('mzm_tpl_custom'); drawPlazaCards(); drawTemplates(); } }
+function setLocalEdits(m){ localStorage.setItem('mzm_plaza_custom', JSON.stringify(m)); updatePubBadge(); }
+function resetLocalPlaza(){ if(confirm('确定清空本地对广场的临时修改并恢复远端最新列表？')){ localStorage.removeItem('mzm_plaza_custom'); localStorage.removeItem('mzm_tpl_custom'); window._pendingAvatars={}; drawPlazaCards(); drawTemplates(); updatePubBadge(); } }
+
+function updatePubBadge(){
+  const n = Object.keys(getLocalEdits()).length + Object.keys(getTplEdits()).length;
+  const btn = document.getElementById('pubBtn');
+  if(btn) btn.textContent = n > 0 ? `☁️ 推送修改到云端 (${n})` : '☁️ 推送修改到云端';
+}
 
 function savePresetToPlaza(){
   requireAdmin(()=>{
     const b=collectBundle(), id=editingCardId||('custom_'+Date.now());
-    const obj={id,name:b.charName||'未命名角色',category:'自定义预设',summary:`${b.charGender} · ${b.charAge}岁 · 含${b.statusItems.length}项状态`,avatar_url:DEF_AVATAR,creator_notes:'__MZM_CONFIGS_V2__:'+JSON.stringify(b)};
-    const edits=getLocalEdits(); edits[id]=obj; setLocalEdits(edits); editingCardId=null; alert('已保存预设「'+obj.name+'」到广场！'); drawPlazaCards(); showTab('plaza', document.querySelectorAll('.tab')[0]);
+    const avUrl = v('avatarUrl') || DEF_AVATAR;
+    const obj={
+      id, name:b.charName||'未命名角色', category:v('cardCategory')||'自定义预设',
+      summary:`${b.charGender} · ${b.charAge}岁 · 含${b.statusItems.length}项状态`,
+      avatar_url:avUrl, description:b.bodyDesc, personality:b.personality, scenario:b.currentAction, first_mes:b.firstMes,
+      creator_notes:'__MZM_CONFIGS_V2__:'+JSON.stringify(b), system_prompt:'', tags:[v('cardCategory')||'自定义预设','7模块']
+    };
+    if(pendingAvatarB64){ window._pendingAvatars[id]=pendingAvatarB64; obj.__pendingAvatarB64=pendingAvatarB64; }
+    const edits=getLocalEdits(); edits[id]=obj;
+    try{ setLocalEdits(edits); }catch(_){ delete obj.__pendingAvatarB64; setLocalEdits(edits); }
+    editingCardId=null; pendingAvatarB64='';
+    alert('已保存「'+obj.name+'」到待同步列表，点击顶部「☁️ 推送修改到云端」即可同步到手机！');
+    drawPlazaCards(); showTab('plaza', document.querySelectorAll('.tab')[0]);
   });
 }
 function renamePlazaCard(id){ requireAdmin(()=>{ const cur=(window._allCards||[]).find(x=>x.id===id); const n=prompt('输入新名称：', cur?cur.name:''); if(!n)return; const e=getLocalEdits(); e[id]=Object.assign({}, cur||{}, e[id]||{}, {id, name:n}); setLocalEdits(e); drawPlazaCards(); }); }
-function clonePlazaCard(id){ requireAdmin(async ()=>{ const cur=(window._allCards||[]).find(x=>x.id===id); if(!cur)return; let full=cur; if(!full.creator_notes&&full.card_url){ full=await (await fetch(full.card_url)).json(); } const e=getLocalEdits(); const nid=id+'_copy_'+Date.now(); e[nid]=Object.assign({}, full, {id:nid, name:cur.name+'（副本）', card_url:''}); setLocalEdits(e); drawPlazaCards(); }); }
+function clonePlazaCard(id){ requireAdmin(async ()=>{ const cur=(window._allCards||[]).find(x=>x.id===id); if(!cur)return; let full=cur; if(!full.creator_notes&&full.card_url){ full=await (await fetch(full.card_url+'?t='+Date.now())).json(); } const e=getLocalEdits(); const nid=id+'_copy_'+Date.now(); e[nid]=Object.assign({}, full, {id:nid, name:cur.name+'（副本）', card_url:''}); setLocalEdits(e); drawPlazaCards(); }); }
 function editPlazaCard(id){
   requireAdmin(async ()=>{
     const edits=getLocalEdits(); let cj=edits[id];
-    if(!cj||!cj.creator_notes){ const it=plazaData.cards.find(x=>x.id===id); if(it&&it.card_url) cj=await (await fetch(it.card_url)).json(); }
+    if(!cj||!cj.creator_notes){ const it=plazaData.cards.find(x=>x.id===id); if(it&&it.card_url) cj=await (await fetch(it.card_url+'?t='+Date.now())).json(); }
     if(!cj)return;
-    editingCardId=id;
+    editingCardId=id; pendingAvatarB64 = window._pendingAvatars[id] || cj.__pendingAvatarB64 || '';
+    const av = cj.avatar_url || DEF_AVATAR;
+    s('avatarUrl', av); s('cardCategory', cj.category || '剧情向');
+    updateAvatarPreview(pendingAvatarB64 ? 'data:image/jpeg;base64,'+pendingAvatarB64 : av);
     const notes=cj.creator_notes||'';
     if(notes.startsWith('__MZM_CONFIGS_V2__:')) applyBundle(JSON.parse(notes.slice(19)));
     else { s('charName',cj.name); s('personality',cj.personality); renderPreview(); }
@@ -378,7 +448,7 @@ function editPlazaCard(id){
 function deletePlazaCard(id){ requireAdmin(()=>{ if(!confirm('确定删除该预设？'))return; const e=getLocalEdits(); e[id]={__deleted:true}; setLocalEdits(e); drawPlazaCards(); }); }
 async function downloadPlazaCard(id){
   const cur=(window._allCards||[]).find(x=>x.id===id); if(!cur)return;
-  if(cur.card_url && !cur.creator_notes){ const full=await (await fetch(cur.card_url)).json(); downloadJsonObj(Object.assign({}, full, {name:cur.name}), id+'.json'); }
+  if(cur.card_url && !cur.creator_notes){ const full=await (await fetch(cur.card_url+'?t='+Date.now())).json(); downloadJsonObj(Object.assign({}, full, {name:cur.name}), id+'.json'); }
   else downloadJsonObj(cur, id+'.json');
 }
 
@@ -386,7 +456,7 @@ function showTab(id,btn){ document.querySelectorAll('main section').forEach(x=>x
 
 const TPL_CATS = [{k:'all',l:'全部'},{k:'jailbreak',l:'越狱部分'},{k:'core_lore',l:'主要设定'},{k:'dialogue_rule',l:'对话格式'},{k:'world',l:'世界设定'},{k:'persona',l:'人物设定'},{k:'story',l:'故事补充'},{k:'opening',l:'开启会话'}];
 function getTplEdits(){ try{ return JSON.parse(localStorage.getItem('mzm_tpl_custom')||'{}'); }catch(_){ return {}; } }
-function setTplEdits(m){ localStorage.setItem('mzm_tpl_custom', JSON.stringify(m)); }
+function setTplEdits(m){ localStorage.setItem('mzm_tpl_custom', JSON.stringify(m)); updatePubBadge(); }
 function mergedTemplates(){
   const e=getTplEdits();
   const list=tplData.filter(t=>!(e[t.id]&&e[t.id].__deleted)).map(t=>e[t.id]?Object.assign({},t,e[t.id]):t);
@@ -409,9 +479,103 @@ function cloneTpl(id){ requireAdmin(()=>{ const t=mergedTemplates().find(x=>x.id
 function deleteTpl(id){ requireAdmin(()=>{ if(!confirm('确定删除该模块预设？'))return; const e=getTplEdits(); e[id]={__deleted:true}; setTplEdits(e); drawTemplates(); }); }
 function exportTemplatesJson(){ downloadJsonObj({version:'3.0.2', templates:mergedTemplates()}, 'config_templates.json'); }
 
+// GitHub 云端同步逻辑
+function getGhCfg(){ try{ return JSON.parse(localStorage.getItem('mzm_gh_cfg')||'{}'); }catch(_){ return {}; } }
+function openGhModal(){ const c=getGhCfg(); s('ghToken',c.token||''); s('ghRepo',c.repo||'markpiter/mengzhenmian-plaza'); s('ghBranch',c.branch||'main'); document.getElementById('ghTestMsg').textContent=''; document.getElementById('ghModal').style.display='flex'; }
+function saveGhCfg(){ localStorage.setItem('mzm_gh_cfg', JSON.stringify({token:v('ghToken'), repo:v('ghRepo')||'markpiter/mengzhenmian-plaza', branch:v('ghBranch')||'main'})); document.getElementById('ghModal').style.display='none'; alert('✅ GitHub 配置已保存到本地浏览器'); }
+async function testGhConn(){
+  const tk=v('ghToken'), repo=v('ghRepo')||'markpiter/mengzhenmian-plaza', msg=document.getElementById('ghTestMsg');
+  if(!tk){ msg.textContent='请先填入 Token'; return; }
+  msg.textContent='正在测试…';
+  try{
+    const r=await fetch(`https://api.github.com/repos/${repo}`, {headers:{Authorization:'Bearer '+tk, Accept:'application/vnd.github+json'}});
+    const j=await r.json();
+    msg.textContent = r.ok ? `✅ 连接成功：${j.full_name} (push=${j.permissions?.push})` : `❌ 失败 (${r.status})：${j.message||''}`;
+  }catch(e){ msg.textContent='❌ 请求异常：'+e; }
+}
+function utf8ToBase64(str){ const bytes=new TextEncoder().encode(str); let bin=''; bytes.forEach(b=>bin+=String.fromCharCode(b)); return btoa(bin); }
+async function ghGetSha(repo, path, branch, tk){
+  const r=await fetch(`https://api.github.com/repos/${repo}/contents/${path}?ref=${branch}&t=${Date.now()}`, {headers:{Authorization:'Bearer '+tk, Accept:'application/vnd.github+json'}});
+  if(!r.ok) return null;
+  return (await r.json()).sha || null;
+}
+async function ghPutBase64(repo, path, branch, tk, b64, message){
+  const sha=await ghGetSha(repo, path, branch, tk);
+  const body={message, content:b64, branch}; if(sha) body.sha=sha;
+  const r=await fetch(`https://api.github.com/repos/${repo}/contents/${path}`, {
+    method:'PUT', headers:{Authorization:'Bearer '+tk, Accept:'application/vnd.github+json', 'Content-Type':'application/json'}, body:JSON.stringify(body)
+  });
+  if(!r.ok){ const t=await r.text(); throw new Error(`${path} (${r.status}): ${t}`); }
+}
+async function ghDeleteFile(repo, path, branch, tk, message){
+  const sha=await ghGetSha(repo, path, branch, tk); if(!sha) return;
+  const r=await fetch(`https://api.github.com/repos/${repo}/contents/${path}`, {
+    method:'DELETE', headers:{Authorization:'Bearer '+tk, Accept:'application/vnd.github+json', 'Content-Type':'application/json'}, body:JSON.stringify({message, sha, branch})
+  });
+  if(!r.ok && r.status!==404){ const t=await r.text(); throw new Error(`${path} (${r.status}): ${t}`); }
+}
+
+async function publishAllToGitHub(){
+  const cfg=getGhCfg();
+  if(!cfg.token){ openGhModal(); return; }
+  const edits=getLocalEdits(), tplEdits=getTplEdits();
+  if(!Object.keys(edits).length && !Object.keys(tplEdits).length){ alert('当前没有待推送的本地修改'); return; }
+  const repo=cfg.repo||'markpiter/mengzhenmian-plaza', branch=cfg.branch||'main', tk=cfg.token;
+  const logEl=document.getElementById('pubLog'), closeBtn=document.getElementById('pubCloseBtn');
+  logEl.textContent='开始同步到 GitHub...\n'; closeBtn.style.display='none';
+  document.getElementById('pubModal').style.display='flex';
+  const log=(m)=>{ logEl.textContent+=m+'\n'; logEl.scrollTop=logEl.scrollHeight; };
+
+  try{
+    let nextCards=[...(plazaData.cards||[])];
+    for(const [id, val] of Object.entries(edits)){
+      if(val.__deleted){
+        log(`🗑️ 删除远端角色：${id}`);
+        await ghDeleteFile(repo, `plaza/cards/${id}.json`, branch, tk, `chore: 删除广场角色 ${id}`);
+        nextCards=nextCards.filter(c=>c.id!==id);
+        continue;
+      }
+      let full=Object.assign({}, val);
+      const b64Img = window._pendingAvatars[id] || full.__pendingAvatarB64;
+      delete full.__pendingAvatarB64;
+      if(b64Img){
+        const imgPath=`plaza/avatars/${id}_${Date.now()}.jpg`;
+        log(`🖼️ 上传新形象图：${imgPath}`);
+        await ghPutBase64(repo, imgPath, branch, tk, b64Img, `feat: 上传角色形象图 ${id}`);
+        full.avatar_url=`https://markpiter.github.io/mengzhenmian-plaza/${imgPath}`;
+      }
+      if(!full.creator_notes){
+        const old=plazaData.cards.find(c=>c.id===id);
+        if(old&&old.card_url){ const orig=await (await fetch(old.card_url+'?t='+Date.now())).json(); full=Object.assign({}, orig, full); }
+      }
+      log(`📝 写入角色卡：plaza/cards/${id}.json`);
+      await ghPutBase64(repo, `plaza/cards/${id}.json`, branch, tk, utf8ToBase64(JSON.stringify(full, null, 2)), `feat: 更新广场角色 ${full.name||id}`);
+      const entry={id, name:full.name, category:full.category||'剧情向', summary:full.summary||'', avatar_url:full.avatar_url||DEF_AVATAR, card_url:`https://markpiter.github.io/mengzhenmian-plaza/plaza/cards/${id}.json`};
+      const idx=nextCards.findIndex(c=>c.id===id);
+      if(idx>=0) nextCards[idx]=entry; else nextCards.push(entry);
+    }
+    if(Object.keys(edits).length){
+      log('📋 更新 plaza/catalog.json ...');
+      await ghPutBase64(repo, 'plaza/catalog.json', branch, tk, utf8ToBase64(JSON.stringify({categories:plazaData.categories||['全部','剧情向','奇幻异界'], cards:nextCards}, null, 2)), 'feat: 同步更新角色广场目录');
+    }
+    if(Object.keys(tplEdits).length){
+      log('🧩 更新 plaza/config_templates.json ...');
+      await ghPutBase64(repo, 'plaza/config_templates.json', branch, tk, utf8ToBase64(JSON.stringify({version:'3.0.2', templates:mergedTemplates()}, null, 2)), 'feat: 同步更新 7 模块预设模板');
+    }
+    localStorage.removeItem('mzm_plaza_custom'); localStorage.removeItem('mzm_tpl_custom'); window._pendingAvatars={};
+    updatePubBadge();
+    log('\n✅ 全部推送成功！请等待约 30~60 秒待 GitHub Pages 刷新后，在手机 App 点击「同步广场」即可生效。');
+    await initPlaza();
+  }catch(e){
+    log('\n❌ 推送失败：'+(e.message||e));
+  }finally{
+    closeBtn.style.display='inline-block';
+  }
+}
+
 async function initPlaza(){
-  const res = await fetch('./plaza/catalog.json'); plazaData = await res.json();
-  const bar = document.getElementById('cat-bar'); let cur='全部';
+  const res = await fetch('./plaza/catalog.json?t='+Date.now()); plazaData = await res.json();
+  const bar = document.getElementById('cat-bar'); bar.innerHTML=''; let cur='全部';
   window.drawPlazaCards=()=>{
     const g=document.getElementById('card-grid'); if(!g)return; g.innerHTML='';
     const edits=getLocalEdits();
@@ -420,22 +584,23 @@ async function initPlaza(){
     window._allCards = merged;
     merged.filter(c=>cur==='全部'||c.category===cur).forEach(c=>{
       const d=document.createElement('div'); d.className='card';
+      const b64=window._pendingAvatars[c.id]||c.__pendingAvatarB64;
+      const imgSrc=b64?('data:image/jpeg;base64,'+b64):(c.avatar_url||DEF_AVATAR);
       const adminBtns=isAdminUnlocked()?`<button class="btn2" onclick="editPlazaCard('${c.id}')">✏️ 编辑</button><button class="btn2" onclick="renamePlazaCard('${c.id}')">🏷️ 改名</button><button class="btn2" onclick="clonePlazaCard('${c.id}')">📄 复制</button><button class="btn2" onclick="deletePlazaCard('${c.id}')">🗑️ 删除</button>`:'';
-      d.innerHTML=`<div style="display:flex;gap:10px;align-items:center;"><img src="${c.avatar_url||DEF_AVATAR}" style="width:52px;height:52px;border-radius:12px;object-fit:cover;"/><div><b>${c.name}</b><br/><span class="chip">${c.category||'预设'}</span></div></div><div style="font-size:12.5px;color:var(--sub)">${c.summary||''}</div><div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn" style="flex:1" onclick="downloadPlazaCard('${c.id}')">下载 JSON</button>${adminBtns}</div>`;
+      d.innerHTML=`<div style="display:flex;gap:10px;align-items:center;"><img src="${imgSrc}" style="width:52px;height:52px;border-radius:12px;object-fit:cover;"/><div><b>${c.name}</b><br/><span class="chip">${c.category||'预设'}</span></div></div><div style="font-size:12.5px;color:var(--sub)">${c.summary||''}</div><div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn" style="flex:1" onclick="downloadPlazaCard('${c.id}')">下载 JSON</button>${adminBtns}</div>`;
       g.appendChild(d);
     });
   };
   [...plazaData.categories, '自定义预设'].forEach(cat=>{ const b=document.createElement('span'); b.className='chip'+(cat===cur?' active':''); b.textContent=cat; b.onclick=()=>{cur=cat;bar.querySelectorAll('.chip').forEach(x=>x.classList.remove('active'));b.classList.add('active');drawPlazaCards();}; bar.appendChild(b); });
-  updateLockBtn(); drawPlazaCards();
+  updateLockBtn(); updatePubBadge(); drawPlazaCards();
 
   try {
-    const tr = await fetch('./plaza/config_templates.json');
+    const tr = await fetch('./plaza/config_templates.json?t='+Date.now());
     const tj = await tr.json(); tplData = tj.templates || [];
-    const tbar = document.getElementById('tpl-cat-bar');
+    const tbar = document.getElementById('tpl-cat-bar'); tbar.innerHTML='';
     TPL_CATS.forEach(tc=>{ const b=document.createElement('span'); b.className='chip'+(tc.k===curTplCat?' active':''); b.textContent=tc.l; b.onclick=()=>{curTplCat=tc.k;tbar.querySelectorAll('.chip').forEach(x=>x.classList.remove('active'));b.classList.add('active');drawTemplates();}; tbar.appendChild(b); });
     drawTemplates();
   } catch(_){}
-
 }
 renderStatusRows(); renderPreview(); initPlaza();
 </script></body></html>
