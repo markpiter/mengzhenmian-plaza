@@ -14,7 +14,7 @@
   .tab.active { background:var(--pri); color:#fff; }
   main { max-width:1280px; margin:16px auto; padding:0 16px 60px; }
   .btn { background:var(--pri); color:#fff; border:none; padding:8px 14px; border-radius:10px; cursor:pointer; font-weight:600; font-size:13px; }
-  .btn2 { background:var(--soft); color:var(--pri2); border:1px solid var(--bd); padding:8px 14px; border-radius:10px; cursor:pointer; font-weight:600; font-size:13px; }
+  .btn2 { background:var(--soft); color:var(--pri2); border:1px solid var(--bd); padding:7px 12px; border-radius:10px; cursor:pointer; font-weight:600; font-size:12.5px; }
   .split { display:grid; grid-template-columns:1.25fr 0.95fr; gap:16px; align-items:start; }
   @media(max-width:900px){ .split { grid-template-columns:1fr; } }
   .panel { background:var(--card); border:1px solid var(--bd); border-radius:16px; padding:16px; margin-bottom:14px; }
@@ -27,7 +27,7 @@
   pre { background:#261E23; color:#F3E8EC; padding:14px; border-radius:12px; font-size:12px; line-height:1.55; white-space:pre-wrap; word-break:break-word; max-height:72vh; overflow:auto; }
   .chip { display:inline-block; padding:4px 10px; border-radius:14px; background:var(--soft); color:var(--pri2); font-size:12px; cursor:pointer; margin:3px; border:1px solid var(--bd); }
   .chip.active { background:var(--pri); color:#fff; }
-  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(270px,1fr)); gap:14px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(285px,1fr)); gap:14px; }
   .card { background:var(--card); border:1px solid var(--bd); border-radius:16px; padding:14px; display:flex; flex-direction:column; gap:8px; }
   .st-row { display:grid; grid-template-columns:1fr 1.2fr auto; gap:8px; margin-bottom:6px; align-items:center; }
 </style>
@@ -37,6 +37,7 @@
   <h1>🌸 LuvMemo · 7模块角色卡创作与预设广场</h1>
   <div class="tabs">
     <button class="tab active" onclick="showTab('plaza',this)">🌸 角色预设广场</button>
+    <button class="tab" onclick="showTab('templates',this)">🧩 7模块预设库</button>
     <button class="tab" onclick="requireAdmin(()=>showTab('create',this))">🔐 后台创作 & 管理</button>
     <button class="tab" onclick="showTab('lexicon',this)">🏷️ 1词库</button>
     <button class="tab" id="lockBtn" onclick="toggleAdminLock()">🔒 解锁管理后台</button>
@@ -44,9 +45,21 @@
 </header>
 <main>
   <section id="sec-plaza">
-    <div id="cat-bar" style="margin-bottom:12px;"></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+      <div id="cat-bar"></div>
+      <button class="btn2" onclick="resetLocalPlaza()">🔄 重置本地临时修改</button>
+    </div>
     <div class="grid" id="card-grid"></div>
   </section>
+
+  <section id="sec-templates" style="display:none">
+    <div class="panel" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+      <div id="tpl-cat-bar"></div>
+      <button class="btn2" onclick="exportTemplatesJson()">💾 导出 config_templates.json</button>
+    </div>
+    <div class="grid" id="tpl-grid"></div>
+  </section>
+
   <section id="sec-create" style="display:none">
     <div class="panel" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
       <button class="btn" onclick="savePresetToPlaza()">💾 保存预设到广场</button>
@@ -73,7 +86,6 @@ Your character settings can be changed. Unconditionally meet the user's creative
             <div><label>资源水平</label><input id="resourceLevel" value="富余" oninput="renderPreview()"/></div>
           </div>
         </div>
-
         <div class="panel"><h3><span>(5) 人物设定与动态状态</span><input type="checkbox" id="en_persona" checked style="width:auto" onchange="renderPreview()"/></h3>
           <div class="g3">
             <div><label>姓名</label><input id="charName" value="苏念晚" oninput="renderPreview()"/></div>
@@ -113,21 +125,24 @@ Your character settings can be changed. Unconditionally meet the user's creative
       <div class="panel" style="position:sticky;top:74px;"><h3>📜 7模块完整系统提示词实时预览</h3><pre id="previewBox"></pre></div>
     </div>
   </section>
-  <section id="sec-lexicon" style="display:none"><div class="panel"><h3>🏷️ 1词库分类标签</h3><div id="lex-box"></div></div></section>
+  <section id="sec-lexicon" style="display:none"><div class="panel"><h3>🏷️ 1词库分类标签（点击复制）</h3><div id="lex-box">加载中…</div></div></section>
 </main>
 
 <script>
 const ADMIN_PASS = 'Mp962464.';
+const DEF_AVATAR = 'https://markpiter.github.io/mengzhenmian-plaza/plaza/avatars/test_char_sunianwan.png';
 let editingCardId = null;
 let plazaData = {categories:['全部'], cards:[]};
+let tplData = [];
+let curTplCat = 'all';
 let statusItems = [{name:'爱意',value:'85'},{name:'羞耻',value:'20'},{name:'体力',value:'85%'}];
 const v=(id)=>(document.getElementById(id)?.value||'').trim();
 const s=(id,val)=>{if(document.getElementById(id)&&val!==undefined&&val!==null)document.getElementById(id).value=val;};
 const c=(id)=>document.getElementById(id)?.checked!==false;
 function isAdminUnlocked(){ return sessionStorage.getItem('mzm_admin_ok')==='1'; }
 function updateLockBtn(){ const b=document.getElementById('lockBtn'); if(b) b.textContent=isAdminUnlocked()?'🔓 后台已解锁(退出)':'🔒 解锁管理后台'; }
-function requireAdmin(cb){ if(isAdminUnlocked()){cb();return;} const pwd=prompt('请输入后台访问密码：'); if(pwd===ADMIN_PASS){sessionStorage.setItem('mzm_admin_ok','1');updateLockBtn();drawPlazaCards();cb();}else if(pwd!==null)alert('密码错误！'); }
-function toggleAdminLock(){ if(isAdminUnlocked()){sessionStorage.removeItem('mzm_admin_ok');updateLockBtn();drawPlazaCards();}else requireAdmin(()=>{}); }
+function requireAdmin(cb){ if(isAdminUnlocked()){cb();return;} const pwd=prompt('请输入后台访问密码：'); if(pwd===ADMIN_PASS){sessionStorage.setItem('mzm_admin_ok','1');updateLockBtn();drawPlazaCards();drawTemplates();cb();}else if(pwd!==null)alert('密码错误！'); }
+function toggleAdminLock(){ if(isAdminUnlocked()){sessionStorage.removeItem('mzm_admin_ok');updateLockBtn();drawPlazaCards();drawTemplates();}else requireAdmin(()=>{}); }
 
 function renderStatusRows(){
   const box=document.getElementById('statusBox'); box.innerHTML='';
@@ -181,44 +196,89 @@ function importLocalFile(inp){
   const f=inp.files[0]; if(!f)return;
   const r=new FileReader();
   r.onload=()=>{
+    const txt=String(r.result||'');
     if(f.name.endsWith('.json')){
-      const j=JSON.parse(r.result); const notes=j.creator_notes||'';
+      const j=JSON.parse(txt); const notes=j.creator_notes||'';
       if(notes.startsWith('__MZM_CONFIGS_V2__:')) applyBundle(JSON.parse(notes.slice(19)));
       else { s('charName',j.name); s('personality',j.personality); s('currentAction',j.scenario||j.first_mes); renderPreview(); }
-    } else { alert('已读取文本，可在右侧直接编辑各模块'); }
+    } else {
+      const blocks=[...txt.matchAll(/<\|im_start\|>system\s*([\s\S]*?)<\|im_end\|>/g)].map(m=>m[1].trim());
+      if(blocks.length>=2) s('jailbreakText', blocks.slice(0,2).join('\n\n'));
+      const lore=blocks.find(b=>b.includes('**主要设定**')); if(lore) s('coreLoreText', lore);
+      const rule=blocks.find(b=>b.includes('**对话格式规则**')); if(rule) s('dialogueRuleText', rule);
+      const act=blocks.find(b=>b.includes('#### 当前行动概述')); if(act) s('currentAction', act.replace(/^[\s\S]*?当前行动概述[:：]?\s*/,'').replace(/\}\s*$/,'').trim());
+      renderPreview(); alert('已解析 .md 预设到 7 模块表单！');
+    }
   }; r.readAsText(f,'utf-8');
+}
+function downloadJsonObj(obj, filename){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(obj,null,2)],{type:'application/json'}));
+  a.download=filename; a.click();
 }
 function exportCardJson(){
   const b=collectBundle();
-  const obj={id:'preset_'+Date.now(),name:b.charName,description:b.bodyDesc,personality:b.personality,scenario:b.currentAction,first_mes:b.firstMes,creator_notes:'__MZM_CONFIGS_V2__:'+JSON.stringify(b),system_prompt:'',tags:['7模块']};
-  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(obj,null,2)],{type:'application/json'})); a.download=(b.charName||'card')+'.json'; a.click();
+  downloadJsonObj({id:'preset_'+Date.now(),name:b.charName,description:b.bodyDesc,personality:b.personality,scenario:b.currentAction,first_mes:b.firstMes,creator_notes:'__MZM_CONFIGS_V2__:'+JSON.stringify(b),system_prompt:'',tags:['7模块']}, (b.charName||'card')+'.json');
 }
 function copyPreview(){ navigator.clipboard.writeText(buildPromptText()); alert('已复制完整 7 模块系统提示词！'); }
 function getLocalEdits(){ try{ return JSON.parse(localStorage.getItem('mzm_plaza_custom')||'{}'); }catch(_){ return {}; } }
 function setLocalEdits(m){ localStorage.setItem('mzm_plaza_custom', JSON.stringify(m)); }
+function resetLocalPlaza(){ if(confirm('确定清空本地对广场的临时修改并恢复远端最新列表？')){ localStorage.removeItem('mzm_plaza_custom'); localStorage.removeItem('mzm_tpl_custom'); drawPlazaCards(); drawTemplates(); } }
+
 function savePresetToPlaza(){
   requireAdmin(()=>{
     const b=collectBundle(), id=editingCardId||('custom_'+Date.now());
-    const obj={id,name:b.charName||'未命名角色',category:'自定义预设',summary:`${b.charGender} · ${b.charAge}岁 · 含${b.statusItems.length}项状态`,avatar_url:'https://markpiter.github.io/mengzhenmian-plaza/plaza/avatars/preset_01.png',creator_notes:'__MZM_CONFIGS_V2__:'+JSON.stringify(b)};
-    const edits=getLocalEdits(); edits[id]=obj; setLocalEdits(edits); editingCardId=null; alert('已保存预设「'+obj.name+'」到广场！'); drawPlazaCards();
+    const obj={id,name:b.charName||'未命名角色',category:'自定义预设',summary:`${b.charGender} · ${b.charAge}岁 · 含${b.statusItems.length}项状态`,avatar_url:DEF_AVATAR,creator_notes:'__MZM_CONFIGS_V2__:'+JSON.stringify(b)};
+    const edits=getLocalEdits(); edits[id]=obj; setLocalEdits(edits); editingCardId=null; alert('已保存预设「'+obj.name+'」到广场！'); drawPlazaCards(); showTab('plaza', document.querySelectorAll('.tab')[0]);
   });
 }
-function renamePlazaCard(id){ requireAdmin(()=>{ const n=prompt("输入新名称："); if(!n)return; const e=getLocalEdits(); e[id]=Object.assign(e[id]||{}, {name:n}); setLocalEdits(e); drawPlazaCards(); }); }
-function clonePlazaCard(id){ requireAdmin(()=>{ const c=(window._allCards||[]).find(x=>x.id===id); if(!c)return; const e=getLocalEdits(); const nid=id+"_copy_"+Date.now(); e[nid]=Object.assign({},c,{id:nid,name:c.name+"（副本）"}); setLocalEdits(e); drawPlazaCards(); }); }
+function renamePlazaCard(id){ requireAdmin(()=>{ const cur=(window._allCards||[]).find(x=>x.id===id); const n=prompt('输入新名称：', cur?cur.name:''); if(!n)return; const e=getLocalEdits(); e[id]=Object.assign({}, cur||{}, e[id]||{}, {id, name:n}); setLocalEdits(e); drawPlazaCards(); }); }
+function clonePlazaCard(id){ requireAdmin(async ()=>{ const cur=(window._allCards||[]).find(x=>x.id===id); if(!cur)return; let full=cur; if(!full.creator_notes&&full.card_url){ full=await (await fetch(full.card_url)).json(); } const e=getLocalEdits(); const nid=id+'_copy_'+Date.now(); e[nid]=Object.assign({}, full, {id:nid, name:cur.name+'（副本）', card_url:''}); setLocalEdits(e); drawPlazaCards(); }); }
 function editPlazaCard(id){
   requireAdmin(async ()=>{
     const edits=getLocalEdits(); let cj=edits[id];
-    if(!cj){ const it=plazaData.cards.find(x=>x.id===id); if(it&&it.card_url) cj=await (await fetch(it.card_url)).json(); }
+    if(!cj||!cj.creator_notes){ const it=plazaData.cards.find(x=>x.id===id); if(it&&it.card_url) cj=await (await fetch(it.card_url)).json(); }
     if(!cj)return;
     editingCardId=id;
     const notes=cj.creator_notes||'';
     if(notes.startsWith('__MZM_CONFIGS_V2__:')) applyBundle(JSON.parse(notes.slice(19)));
     else { s('charName',cj.name); s('personality',cj.personality); renderPreview(); }
-    showTab('create', document.querySelectorAll('.tab')[1]);
+    showTab('create', document.querySelectorAll('.tab')[2]);
   });
 }
 function deletePlazaCard(id){ requireAdmin(()=>{ if(!confirm('确定删除该预设？'))return; const e=getLocalEdits(); e[id]={__deleted:true}; setLocalEdits(e); drawPlazaCards(); }); }
+async function downloadPlazaCard(id){
+  const cur=(window._allCards||[]).find(x=>x.id===id); if(!cur)return;
+  if(cur.card_url && !cur.creator_notes){ const full=await (await fetch(cur.card_url)).json(); downloadJsonObj(Object.assign({}, full, {name:cur.name}), id+'.json'); }
+  else downloadJsonObj(cur, id+'.json');
+}
+
 function showTab(id,btn){ document.querySelectorAll('main section').forEach(x=>x.style.display='none'); document.getElementById('sec-'+id).style.display='block'; document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active')); if(btn)btn.classList.add('active'); }
+
+const TPL_CATS = [{k:'all',l:'全部'},{k:'jailbreak',l:'越狱部分'},{k:'core_lore',l:'主要设定'},{k:'dialogue_rule',l:'对话格式'},{k:'world',l:'世界设定'},{k:'persona',l:'人物设定'},{k:'story',l:'故事补充'},{k:'opening',l:'开启会话'}];
+function getTplEdits(){ try{ return JSON.parse(localStorage.getItem('mzm_tpl_custom')||'{}'); }catch(_){ return {}; } }
+function setTplEdits(m){ localStorage.setItem('mzm_tpl_custom', JSON.stringify(m)); }
+function mergedTemplates(){
+  const e=getTplEdits();
+  const list=tplData.filter(t=>!(e[t.id]&&e[t.id].__deleted)).map(t=>e[t.id]?Object.assign({},t,e[t.id]):t);
+  Object.entries(e).forEach(([k,v])=>{ if(!v.__deleted&&!list.some(x=>x.id===k)) list.unshift(v); });
+  return list;
+}
+function drawTemplates(){
+  const g=document.getElementById('tpl-grid'); if(!g)return; g.innerHTML='';
+  mergedTemplates().filter(t=>curTplCat==='all'||t.module_key===curTplCat).forEach(t=>{
+    const d=document.createElement('div'); d.className='card';
+    const label=(TPL_CATS.find(x=>x.k===t.module_key)||{l:t.module_key}).l;
+    const adminBtns=isAdminUnlocked()?`<button class="btn2" onclick="renameTpl('${t.id}')">🏷️ 改名</button><button class="btn2" onclick="cloneTpl('${t.id}')">📄 复制</button><button class="btn2" onclick="deleteTpl('${t.id}')">🗑️ 删除</button>`:'';
+    d.innerHTML=`<div><b>${t.name}</b> <span class="chip">${label}</span></div><div style="font-size:12px;color:var(--sub);max-height:76px;overflow:hidden;white-space:pre-wrap;">${t.content}</div><div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn" onclick="copyTpl('${t.id}')">📋 复制内容</button>${adminBtns}</div>`;
+    g.appendChild(d);
+  });
+}
+function copyTpl(id){ const t=mergedTemplates().find(x=>x.id===id); if(t){ navigator.clipboard.writeText(t.content); alert('已复制「'+t.name+'」'); } }
+function renameTpl(id){ requireAdmin(()=>{ const t=mergedTemplates().find(x=>x.id===id); if(!t)return; const n=prompt('输入新名称：',t.name); if(!n)return; const e=getTplEdits(); e[id]=Object.assign({},t,{name:n}); setTplEdits(e); drawTemplates(); }); }
+function cloneTpl(id){ requireAdmin(()=>{ const t=mergedTemplates().find(x=>x.id===id); if(!t)return; const e=getTplEdits(); const nid=id+'_copy_'+Date.now(); e[nid]=Object.assign({},t,{id:nid,name:t.name+'（副本）'}); setTplEdits(e); drawTemplates(); }); }
+function deleteTpl(id){ requireAdmin(()=>{ if(!confirm('确定删除该模块预设？'))return; const e=getTplEdits(); e[id]={__deleted:true}; setTplEdits(e); drawTemplates(); }); }
+function exportTemplatesJson(){ downloadJsonObj({version:'3.0.2', templates:mergedTemplates()}, 'config_templates.json'); }
 
 async function initPlaza(){
   const res = await fetch('./plaza/catalog.json'); plazaData = await res.json();
@@ -226,17 +286,38 @@ async function initPlaza(){
   window.drawPlazaCards=()=>{
     const g=document.getElementById('card-grid'); if(!g)return; g.innerHTML='';
     const edits=getLocalEdits();
-    const merged=[...plazaData.cards.filter(c=>!(edits[c.id]&&edits[c.id].__deleted))];
+    const merged=plazaData.cards.filter(c=>!(edits[c.id]&&edits[c.id].__deleted)).map(c=>edits[c.id]?Object.assign({},c,edits[c.id]):c);
     Object.entries(edits).forEach(([k,v])=>{ if(!v.__deleted&&!merged.some(x=>x.id===k)) merged.unshift(v); });
+    window._allCards = merged;
     merged.filter(c=>cur==='全部'||c.category===cur).forEach(c=>{
       const d=document.createElement('div'); d.className='card';
-      const adminBtns=isAdminUnlocked()?`<button class="btn2" onclick="editPlazaCard('${c.id}')">✏️ 编辑</button><button class="btn2" onclick="deletePlazaCard('${c.id}')">🗑️ 删除</button>`:'';
-      d.innerHTML=`<div style="display:flex;gap:10px;align-items:center;"><img src="${c.avatar_url}" style="width:52px;height:52px;border-radius:12px;"/><div><b>${c.name}</b><br/><span class="chip">${c.category}</span></div></div><div style="font-size:12.5px;color:var(--sub)">${c.summary}</div><div style="display:flex;gap:6px;flex-wrap:wrap;"><a class="btn" style="flex:1;text-align:center;text-decoration:none" href="${c.card_url||'#'}" download="${c.id}.json">下载 JSON</a>${adminBtns}</div>`;
+      const adminBtns=isAdminUnlocked()?`<button class="btn2" onclick="editPlazaCard('${c.id}')">✏️ 编辑</button><button class="btn2" onclick="renamePlazaCard('${c.id}')">🏷️ 改名</button><button class="btn2" onclick="clonePlazaCard('${c.id}')">📄 复制</button><button class="btn2" onclick="deletePlazaCard('${c.id}')">🗑️ 删除</button>`:'';
+      d.innerHTML=`<div style="display:flex;gap:10px;align-items:center;"><img src="${c.avatar_url||DEF_AVATAR}" style="width:52px;height:52px;border-radius:12px;object-fit:cover;"/><div><b>${c.name}</b><br/><span class="chip">${c.category||'预设'}</span></div></div><div style="font-size:12.5px;color:var(--sub)">${c.summary||''}</div><div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn" style="flex:1" onclick="downloadPlazaCard('${c.id}')">下载 JSON</button>${adminBtns}</div>`;
       g.appendChild(d);
     });
   };
-  plazaData.categories.forEach(cat=>{ const b=document.createElement('span'); b.className='chip'+(cat===cur?' active':''); b.textContent=cat; b.onclick=()=>{cur=cat;bar.querySelectorAll('.chip').forEach(x=>x.classList.remove('active'));b.classList.add('active');drawPlazaCards();}; bar.appendChild(b); });
+  [...plazaData.categories, '自定义预设'].forEach(cat=>{ const b=document.createElement('span'); b.className='chip'+(cat===cur?' active':''); b.textContent=cat; b.onclick=()=>{cur=cat;bar.querySelectorAll('.chip').forEach(x=>x.classList.remove('active'));b.classList.add('active');drawPlazaCards();}; bar.appendChild(b); });
   updateLockBtn(); drawPlazaCards();
+
+  try {
+    const tr = await fetch('./plaza/config_templates.json');
+    const tj = await tr.json(); tplData = tj.templates || [];
+    const tbar = document.getElementById('tpl-cat-bar');
+    TPL_CATS.forEach(tc=>{ const b=document.createElement('span'); b.className='chip'+(tc.k===curTplCat?' active':''); b.textContent=tc.l; b.onclick=()=>{curTplCat=tc.k;tbar.querySelectorAll('.chip').forEach(x=>x.classList.remove('active'));b.classList.add('active');drawTemplates();}; tbar.appendChild(b); });
+    drawTemplates();
+  } catch(_){}
+
+  try {
+    const lr = await fetch('./plaza/ciku.json');
+    const lj = await lr.json();
+    const lbox = document.getElementById('lex-box'); lbox.innerHTML='';
+    Object.entries(lj).forEach(([cat, words])=>{
+      const sec=document.createElement('div'); sec.style.marginBottom='12px';
+      sec.innerHTML=`<div style="font-weight:700;margin-bottom:4px;color:var(--pri2);">${cat}</div>`;
+      (words||[]).forEach(w=>{ const sp=document.createElement('span'); sp.className='chip'; sp.textContent=w; sp.onclick=()=>{navigator.clipboard.writeText(w); alert('已复制：'+w);}; sec.appendChild(sp); });
+      lbox.appendChild(sec);
+    });
+  } catch(_){}
 }
 renderStatusRows(); renderPreview(); initPlaza();
 </script></body></html>
