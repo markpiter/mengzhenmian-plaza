@@ -149,6 +149,14 @@
       "summary": "罗德（偏执禁卫） · 含 10 项动态状态",
       "avatar_url": "https://markpiter.github.io/mengzhenmian-plaza/plaza/avatars/test_char_adventurer.png",
       "card_url": "https://markpiter.github.io/mengzhenmian-plaza/plaza/cards/plaza_rhode_guard.json"
+    },
+    {
+      "id": "plaza_elena_ceo",
+      "name": "艾琳娜（顶级女总裁）",
+      "category": "剧情向",
+      "summary": "艾琳娜（顶级女总裁） · 含 10 项动态状态",
+      "avatar_url": "https://markpiter.github.io/mengzhenmian-plaza/plaza/avatars/test_char_linqiyue.png",
+      "card_url": "https://markpiter.github.io/mengzhenmian-plaza/plaza/cards/plaza_elena_ceo.json"
     }
   ]
 }
