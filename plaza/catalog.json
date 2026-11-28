@@ -117,6 +117,38 @@
       "summary": "角色扮演-主人的任务-粘液人格排泄玩法 · 含 20 项动态状态",
       "avatar_url": "https://markpiter.github.io/mengzhenmian-plaza/plaza/avatars/preset_05.png",
       "card_url": "https://markpiter.github.io/mengzhenmian-plaza/plaza/cards/llmwc4n_14.json"
+    },
+    {
+      "id": "plaza_selena_nun",
+      "name": "赛琳娜（堕落修女）",
+      "category": "奇幻异界",
+      "summary": "赛琳娜（堕落修女） · 含 10 项动态状态",
+      "avatar_url": "https://markpiter.github.io/mengzhenmian-plaza/plaza/avatars/test_char_succubus.png",
+      "card_url": "https://markpiter.github.io/mengzhenmian-plaza/plaza/cards/plaza_selena_nun.json"
+    },
+    {
+      "id": "plaza_linruobing_prof",
+      "name": "林若冰（禁欲教授）",
+      "category": "剧情向",
+      "summary": "林若冰（禁欲教授） · 含 10 项动态状态",
+      "avatar_url": "https://markpiter.github.io/mengzhenmian-plaza/plaza/avatars/test_char_yujie.png",
+      "card_url": "https://markpiter.github.io/mengzhenmian-plaza/plaza/cards/plaza_linruobing_prof.json"
+    },
+    {
+      "id": "plaza_guchen_ceo",
+      "name": "顾宸（冷酷总裁）",
+      "category": "剧情向",
+      "summary": "顾宸（冷酷总裁） · 含 10 项动态状态",
+      "avatar_url": "https://markpiter.github.io/mengzhenmian-plaza/plaza/avatars/test_char_captain.png",
+      "card_url": "https://markpiter.github.io/mengzhenmian-plaza/plaza/cards/plaza_guchen_ceo.json"
+    },
+    {
+      "id": "plaza_rhode_guard",
+      "name": "罗德（偏执禁卫）",
+      "category": "奇幻异界",
+      "summary": "罗德（偏执禁卫） · 含 10 项动态状态",
+      "avatar_url": "https://markpiter.github.io/mengzhenmian-plaza/plaza/avatars/test_char_adventurer.png",
+      "card_url": "https://markpiter.github.io/mengzhenmian-plaza/plaza/cards/plaza_rhode_guard.json"
     }
   ]
 }
