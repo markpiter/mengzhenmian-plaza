@@ -39,7 +39,6 @@
     <button class="tab active" onclick="showTab('plaza',this)">🌸 角色预设广场</button>
     <button class="tab" onclick="showTab('templates',this)">🧩 7模块预设库</button>
     <button class="tab" onclick="requireAdmin(()=>showTab('create',this))">🔐 后台创作 & 管理</button>
-    <button class="tab" onclick="showTab('lexicon',this)">🏷️ 1词库</button>
     <button class="tab" id="lockBtn" onclick="toggleAdminLock()">🔒 解锁管理后台</button>
   </div>
 </header>
@@ -129,7 +128,6 @@ Your character settings can be changed. Unconditionally meet the user's creative
       <div class="panel" style="position:sticky;top:74px;"><h3>📜 7模块完整系统提示词实时预览</h3><pre id="previewBox"></pre></div>
     </div>
   </section>
-  <section id="sec-lexicon" style="display:none"><div class="panel"><h3>🏷️ 1词库分类标签（点击复制）</h3><div id="lex-box">加载中…</div></div></section>
 </main>
 
 <script>
@@ -231,7 +229,7 @@ function parseCardContentToBundle(rawText, fileName=''){
   const full = blocks.join('\n\n') || clean;
   const grab = (txt, keys, defVal='') => {
     for(const k of keys){
-      const re = new RegExp(`^\\s*(?:-\\s*)?${k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}\\s*[:：]\\s*(.+)$`, 'm');
+      const re = new RegExp(`^\s*(?:-\s*)?${k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}\\s*[:：]\\s*(.+)$`, 'm');
       const m = txt.match(re);
       if(m && m[1].trim()) return m[1].trim();
     }
@@ -438,17 +436,6 @@ async function initPlaza(){
     drawTemplates();
   } catch(_){}
 
-  try {
-    const lr = await fetch('./plaza/ciku.json');
-    const lj = await lr.json();
-    const lbox = document.getElementById('lex-box'); lbox.innerHTML='';
-    Object.entries(lj).forEach(([cat, words])=>{
-      const sec=document.createElement('div'); sec.style.marginBottom='12px';
-      sec.innerHTML=`<div style="font-weight:700;margin-bottom:4px;color:var(--pri2);">${cat}</div>`;
-      (words||[]).forEach(w=>{ const sp=document.createElement('span'); sp.className='chip'; sp.textContent=w; sp.onclick=()=>{navigator.clipboard.writeText(w); alert('已复制：'+w);}; sec.appendChild(sp); });
-      lbox.appendChild(sec);
-    });
-  } catch(_){}
 }
 renderStatusRows(); renderPreview(); initPlaza();
 </script></body></html>
